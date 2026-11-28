@@ -20,10 +20,16 @@ export class GitDiffParser {
   private static readonly RESOLVED_COMMIT_CACHE_TTL_MS = 5_000;
   private static readonly GENERATED_HEADER_SCAN_BYTES = 4 * 1024;
   private static readonly GITATTRIBUTES_CHECK_CHUNK_SIZE = 200;
+  // difit fork (local history): tree of the whole working tree, untracked files included.
+  private liveTreeResolver: (() => Promise<string | null>) | null = null;
 
   constructor(repoPath = process.cwd()) {
     this.repoPath = repoPath;
     this.git = simpleGit(repoPath);
+  }
+
+  setLiveTreeResolver(resolver: (() => Promise<string | null>) | null): void {
+    this.liveTreeResolver = resolver;
   }
 
   private normalizeRepositoryRelativePath(filepath: string): string {
@@ -95,7 +101,9 @@ export class GitDiffParser {
         const baseHash = await this.git.revparse([effectiveBaseCommitish]);
         resolvedCommit = `${shortHash(baseHash)} vs Working Directory (all uncommitted changes)`;
         resolvedBaseCommitish = shortHash(baseHash);
-        diffArgs = [effectiveBaseCommitish];
+        // A null tree (no resolver, or its fallback) keeps the plain `git diff <base>`.
+        const liveTree = (await this.liveTreeResolver?.().catch(() => null)) ?? null;
+        diffArgs = liveTree ? [effectiveBaseCommitish, liveTree] : [effectiveBaseCommitish];
       } else {
         // Both are regular commits: standard commit-to-commit comparison
         const targetHash = await this.git.revparse([targetCommitish]);

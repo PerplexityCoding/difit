@@ -42,6 +42,7 @@ vi.mock('./git-diff.js', () => {
     }
 
     validateCommit = vi.fn().mockResolvedValue(true);
+    setLiveTreeResolver = vi.fn();
     parseDiff = vi.fn().mockResolvedValue({
       targetCommit: 'abc123',
       baseCommit: 'def456',

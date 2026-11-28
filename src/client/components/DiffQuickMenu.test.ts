@@ -63,6 +63,21 @@ describe('DiffQuickMenu', () => {
     expect(screen.getByText('1f23cd1 chore: release v3.1.5')).toBeInTheDocument();
   });
 
+  it('shortens full shas that are not listed to the resolved short sha', () => {
+    render(
+      createElement(DiffQuickMenu, {
+        options,
+        selection: { baseCommitish: 'a'.repeat(40), targetCommitish: 'b'.repeat(40) },
+        resolvedBaseRevision: 'aaaaaaa',
+        resolvedTargetRevision: 'bbbbbbb',
+        onSelectDiff: vi.fn(),
+        onOpenAdvanced: vi.fn(),
+      }),
+    );
+
+    expect(screen.getByText('aaaaaaa...bbbbbbb')).toBeInTheDocument();
+  });
+
   it('highlights resolved commit in Pick Commit list for previous-pair selection', async () => {
     render(
       createElement(DiffQuickMenu, {

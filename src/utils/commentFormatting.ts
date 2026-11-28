@@ -12,6 +12,8 @@ export interface CommentPromptDiffContext {
   baseMode?: BaseMode;
   resolvedBaseCommitish?: string;
   resolvedTargetCommitish?: string;
+  /** Appended to the diff header in parentheses (difit fork: names a snapshot target). */
+  note?: string;
 }
 
 function formatCommentLocation(file: string, line: number | number[], side?: DiffSide): string {
@@ -47,7 +49,7 @@ function formatDiffContextHeader(context: CommentPromptDiffContext): string | nu
       ? ` (${resolvedBaseCommitish}${separator}${resolvedTargetCommitish})`
       : '';
 
-  return `diff ${requestedRange}${resolvedRange}`;
+  return `diff ${requestedRange}${resolvedRange}${context.note ? ` (${context.note})` : ''}`;
 }
 
 function formatCommentContent(body: string, codeContent?: string): string {
@@ -164,9 +166,12 @@ export function formatAllCommentThreadsPrompt(
   return sections.join('\n=====\n');
 }
 
-export function formatCommentsOutput(input: Comment[] | CommentThread[]): string {
+export function formatCommentsOutput(
+  input: Comment[] | CommentThread[],
+  context?: CommentPromptDiffContext,
+): string {
   const threads = input.map((item) => ('messages' in item ? item : normalizeLegacyComment(item)));
-  const allPrompts = formatAllCommentThreadsPrompt(threads);
+  const allPrompts = formatAllCommentThreadsPrompt(threads, context);
 
   return [
     '\n📝 Comments from review session:',

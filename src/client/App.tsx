@@ -33,6 +33,8 @@ import { ReloadButton } from './components/ReloadButton';
 import { RevisionDetailModal } from './components/RevisionDetailModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SparkleAnimation } from './components/SparkleAnimation';
+import { getSnapshotPromptNote } from './components/timeline/snapshotPromptNote';
+import { TimelineRail } from './components/timeline/TimelineRail';
 import { WordHighlightProvider } from './contexts/WordHighlightContext';
 import { useAppearanceSettings } from './hooks/useAppearanceSettings';
 import { useDiffComments } from './hooks/useDiffComments';
@@ -1079,6 +1081,7 @@ function App() {
         baseMode: normalizeBaseMode(diffData?.requestedBaseMode),
         resolvedBaseCommitish: diffData?.baseCommitish,
         resolvedTargetCommitish: diffData?.targetCommitish,
+        note: getSnapshotPromptNote(diffData?.baseCommitish, diffData?.targetCommitish),
       });
       await copyTextToClipboard(prompt);
       setIsCopiedAll(true);
@@ -1560,6 +1563,14 @@ function App() {
               );
             })}
           </main>
+
+          {!isMobile && (
+            <TimelineRail
+              resolvedBase={diffData.baseCommitish}
+              resolvedTarget={diffData.targetCommitish}
+              onSelectDiff={(selection) => void handleRevisionChange(selection)}
+            />
+          )}
         </div>
 
         {showMobileCommentsBar && (

@@ -183,6 +183,14 @@ export const installStaticApiBridge = (dataset: StaticDiffDataset): StaticApiBri
       return jsonResponse({ error: 'Revision API is disabled in static mode' }, 404);
     }
 
+    // difit fork: no local history on the static site (the history rail hides itself on 404).
+    if (
+      requestUrl.pathname === '/api/timeline' ||
+      requestUrl.pathname.startsWith('/api/snapshots')
+    ) {
+      return jsonResponse({ error: 'Local history is disabled in static mode' }, 404);
+    }
+
     if (requestUrl.pathname.startsWith('/api/line-count/')) {
       return jsonResponse({ oldLineCount: 0, newLineCount: 0 });
     }

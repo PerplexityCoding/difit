@@ -1455,6 +1455,60 @@ index abc123..def456 100644
   });
 
   describe('parseDiff', () => {
+    describe('live tree resolver (target .)', () => {
+      const BASE = 'abcdef1234567890abcdef1234567890abcdef12';
+      const LIVE_TREE = '0123456789abcdef0123456789abcdef01234567';
+
+      const setup = () => {
+        const gitDiff = (parser as any).git.diff;
+        (parser as any).git.revparse.mockResolvedValue(BASE);
+        (parser as any).git.raw.mockResolvedValue('');
+        gitDiff.mockResolvedValue('');
+        return gitDiff;
+      };
+
+      it('diffs the base against the resolved tree', async () => {
+        const gitDiff = setup();
+        const resolver = vi.fn(async () => LIVE_TREE);
+        parser.setLiveTreeResolver(resolver);
+
+        const response = await parser.parseDiff({ targetCommitish: '.', baseCommitish: 'HEAD' });
+
+        expect(resolver).toHaveBeenCalledTimes(1);
+        expect(gitDiff).toHaveBeenCalledWith(['HEAD', LIVE_TREE, '--no-ext-diff', '--color=never']);
+        expect(response).toMatchObject({
+          commit: 'abcdef1 vs Working Directory (all uncommitted changes)',
+          baseCommitish: 'abcdef1',
+          targetCommitish: '.',
+        });
+      });
+
+      it.each([
+        ['returns null', async () => null],
+        ['throws', async () => Promise.reject(new Error('boom'))],
+      ])('keeps `git diff <base>` when the resolver %s', async (_name, resolver) => {
+        const gitDiff = setup();
+        parser.setLiveTreeResolver(resolver);
+        await parser.parseDiff({ targetCommitish: '.', baseCommitish: 'HEAD' });
+        expect(gitDiff).toHaveBeenCalledWith(['HEAD', '--no-ext-diff', '--color=never']);
+      });
+
+      it('is only used for the . target', async () => {
+        const gitDiff = setup();
+        const resolver = vi.fn(async () => LIVE_TREE);
+        parser.setLiveTreeResolver(resolver);
+        await parser.parseDiff({ targetCommitish: 'staged', baseCommitish: 'HEAD' });
+        await parser.parseDiff({ targetCommitish: 'working', baseCommitish: 'staged' });
+        expect(resolver).not.toHaveBeenCalled();
+        expect(gitDiff).toHaveBeenCalledWith([
+          '--cached',
+          'HEAD',
+          '--no-ext-diff',
+          '--color=never',
+        ]);
+      });
+    });
+
     it('marks files with .gitattributes linguist-generated=true as generated', async () => {
       const file = 'apps/app/web/src/api/index.tsx';
       const gitDiff = (parser as any).git.diff;
