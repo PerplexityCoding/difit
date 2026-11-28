@@ -99,6 +99,11 @@ async function buildOnce(
     const realIndex = resolve(cwd, await runGit(['rev-parse', '--git-path', 'index'], { cwd }));
     try {
       await fs.copyFile(realIndex, indexFile);
+      // Keep the original timestamps: git treats entries whose mtime is not older
+      // than the index file as "racily clean" and compares their contents. A fresh
+      // mtime on the copy would hide same-size edits made in the same second.
+      const { atime, mtime } = await fs.stat(realIndex);
+      await fs.utimes(indexFile, atime, mtime);
     } catch (error) {
       // An unborn repository may have no index yet.
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;

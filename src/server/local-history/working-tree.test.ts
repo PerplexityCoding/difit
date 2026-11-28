@@ -111,6 +111,23 @@ describe('buildWorkingTree', () => {
     expect(await treeFile(repo, treeSha, 'ita.txt')).toBe('intent to add');
   });
 
+  it('sees a same-size rewrite in the same second as the last index write (racy git)', async () => {
+    // Make the entry "racily clean": its mtime equals the index file's mtime,
+    // size and inode are unchanged, and ctime is ignored. git must then compare
+    // contents, which only happens if the copied index keeps the original mtime.
+    await repo.git('config', 'core.trustctime', 'false');
+    const past = new Date(Date.now() - 60_000);
+    const file = join(repo.dir, 'tracked.txt');
+    await fs.utimes(file, past, past);
+    await repo.git('add', 'tracked.txt');
+    await fs.writeFile(file, 'tracked v9\n');
+    await fs.utimes(file, past, past);
+    await fs.utimes(join(repo.dir, '.git', 'index'), past, past);
+
+    const { treeSha } = await buildWorkingTree({ toplevel: repo.dir }, config());
+    expect(await treeFile(repo, treeSha, 'tracked.txt')).toBe('tracked v9');
+  });
+
   it('records unstaged deletions', async () => {
     await fs.rm(join(repo.dir, 'deleted.txt'));
     const { treeSha } = await buildWorkingTree({ toplevel: repo.dir }, config());
