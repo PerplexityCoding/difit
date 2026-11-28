@@ -135,13 +135,13 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
     - Tests: header with the note for a snapshot target; unchanged output otherwise
     - _Requirements: 10.5_
 
-- [ ] 10. Live updates
-  - [ ] 10.1 Create `snapshot-watcher.ts`
+- [x] 10. Live updates
+  - [x] 10.1 Create `snapshot-watcher.ts`
     - `@parcel/watcher` on the common dir with the design's ignore and filter rules; 250 ms debounce; fingerprint check; broadcast `timelineChanged` through `fileWatcher.broadcast()`; invalidate the diff cache when HEAD changes; degrade gracefully if the watcher can't start
     - Tests: an external `createSnapshot` leads to one broadcast; an unrelated `packed-refs` touch leads to none; a linked worktree ignores the main worktree's snapshots
     - _Requirements: 7.5, 7.6, 13.1, 13.4_
 
-  - [ ] 10.2 Check that snapshot creation triggers no `reload` event from the existing `FileWatcherService` in `DOT` mode (integration test with a fake SSE client)
+  - [x] 10.2 Check that snapshot creation triggers no `reload` event from the existing `FileWatcherService` in `DOT` mode (integration test with a fake SSE client)
     - _Requirements: 13.4_
 
 - [ ] 11. Static site

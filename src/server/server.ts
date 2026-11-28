@@ -165,6 +165,8 @@ export async function startServer(
     app,
     parser,
     repositoryPath,
+    broadcast: (event) => fileWatcher.broadcast(event),
+    invalidateDiffCache: () => invalidateCache(),
     enabled: !options.stdinDiff,
   });
 

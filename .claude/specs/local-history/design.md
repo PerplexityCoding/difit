@@ -337,6 +337,7 @@ export function registerLocalHistory(deps: {
 - It also calls `invalidateDiffCache()` when HEAD changed, which keeps the existing cache coherent.
 - Watching the common dir (not `.git` of a linked worktree) is required, because the refs live there.
 - If the watcher fails to start (unsupported platform), it logs a warning and the timeline still works, with updates on manual refresh.
+- **Found while implementing (inotify backend, `@parcel/watcher` 2.5.6):** when git creates a chain of directories at once (`refs/difit/wip/<wt>/<head>/` with the very first snapshot, or again after `git pack-refs` removed the empty dirs), only the top directory gets a watch. Later refs below it go unreported. The watcher therefore treats `refs/difit`, `refs/difit/wip` and `refs/difit/wip/<wt>` as relevant, and resubscribes (a fresh scan) when one of them is created, followed by one check.
 
 ### 7. Live Tree Resolver (change in `git-diff.ts`)
 

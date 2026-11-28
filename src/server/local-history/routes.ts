@@ -12,6 +12,7 @@ import type { Express, Response } from 'express';
 
 import type { DiffSelection } from '../../types/diff.js';
 import type { SnapshotInfo, SnapshotResult, TimelineResponse } from '../../types/localHistory.js';
+import type { WatchEvent } from '../../types/watch.js';
 import type { CommentPromptDiffContext } from '../../utils/commentFormatting.js';
 import { formatSnapshotPromptNote } from '../../utils/snapshotPromptNote.js';
 
@@ -19,6 +20,7 @@ import { readSnapshotConfig } from './config.js';
 import { createLiveTreeProvider, type LiveTreeProvider } from './live-tree.js';
 import { resolveRepoContext, type RepoContext } from './repo-context.js';
 import { clearSnapshots, createSnapshot, listSnapshots, pruneSnapshots } from './snapshot-store.js';
+import { startSnapshotWatcher, type SnapshotWatcher } from './snapshot-watcher.js';
 import { buildTimeline } from './timeline.js';
 
 export interface LocalHistoryDeps {
@@ -29,13 +31,17 @@ export interface LocalHistoryDeps {
     getDefaultBranch(): Promise<string | null>;
   };
   repositoryPath: string;
+  /** `FileWatcherService.broadcast`, for `timelineChanged`. */
+  broadcast?: (event: WatchEvent) => void;
+  /** Called when the snapshot watcher sees HEAD move. */
+  invalidateDiffCache?: () => void;
   /** False in stdin / `--pr` mode. */
   enabled: boolean;
   onWarning?: (message: string) => void;
 }
 
 export interface LocalHistory {
-  /** Runs one prune. Call after the server listens. */
+  /** Runs one prune and starts the snapshot watcher. Call after the server listens. */
   start(): Promise<void>;
   stop(): Promise<void>;
   /** Drops the memoised live tree (file-watch events). */
@@ -67,6 +73,7 @@ export function registerLocalHistory(deps: LocalHistoryDeps): LocalHistory {
 
   // Snapshots of this worktree, by sha, for prompt notes (refreshed on each API call).
   let knownSnapshots: SnapshotInfo[] = [];
+  let watcher: SnapshotWatcher | null = null;
 
   let liveTree: Promise<LiveTreeProvider | null> | null = null;
   const getLiveTree = () =>
@@ -179,13 +186,34 @@ export function registerLocalHistory(deps: LocalHistoryDeps): LocalHistory {
       try {
         const ctx = await resolveRepoContext(repositoryPath);
         if (!ctx) return;
-        await pruneSnapshots(ctx, await readSnapshotConfig(ctx, { onWarning }), { onWarning });
-        await refreshKnownSnapshots(ctx);
+        try {
+          await pruneSnapshots(ctx, await readSnapshotConfig(ctx, { onWarning }), { onWarning });
+          await refreshKnownSnapshots(ctx);
+        } catch (error) {
+          onWarning(`difit: snapshot prune at startup failed (${errorMessage(error)})`);
+        }
+        const { broadcast } = deps;
+        if (broadcast) {
+          watcher = await startSnapshotWatcher({
+            ctx,
+            broadcast,
+            onHeadChange: deps.invalidateDiffCache,
+            onChange: () => {
+              void resolveRepoContext(repositoryPath)
+                .then((fresh) => (fresh ? refreshKnownSnapshots(fresh) : undefined))
+                .catch(() => {});
+            },
+            onWarning,
+          });
+        }
       } catch (error) {
-        onWarning(`difit: snapshot prune at startup failed (${errorMessage(error)})`);
+        onWarning(`difit: local history unavailable (${errorMessage(error)})`);
       }
     },
-    async stop() {},
+    async stop() {
+      await watcher?.stop();
+      watcher = null;
+    },
     invalidateLiveTree() {
       void liveTree?.then((tree) => tree?.invalidate());
     },

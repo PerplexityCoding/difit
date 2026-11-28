@@ -48,7 +48,7 @@ export interface TimelineDeps {
 }
 
 /** HEAD sha plus the current group's snapshot shas, oldest first. */
-function timelineFingerprint(headSha: string | null, snapshotShas: string[]): string {
+export function timelineFingerprint(headSha: string | null, snapshotShas: string[]): string {
   return [headSha ?? 'unborn', ...snapshotShas].join(':');
 }
 
