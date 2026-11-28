@@ -70,7 +70,7 @@ describe('startSnapshotWatcher', () => {
   let repo: TestRepo;
   let watcher: SnapshotWatcher | undefined;
   let events: WatchEvent[];
-  let onHeadChange: ReturnType<typeof vi.fn>;
+  let onHeadChange: ReturnType<typeof vi.fn<() => void>>;
 
   const watch = async (dir: string) => {
     watcher = await startSnapshotWatcher({
@@ -85,7 +85,7 @@ describe('startSnapshotWatcher', () => {
   beforeEach(async () => {
     repo = await createTestRepo({ commits: 1 });
     events = [];
-    onHeadChange = vi.fn();
+    onHeadChange = vi.fn<() => void>();
   });
 
   afterEach(async () => {
