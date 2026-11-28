@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { parseGitVersion, resolveRepoContext } from './repo-context.js';
+import { linkedWorktreeId, parseGitVersion, resolveRepoContext } from './repo-context.js';
 import { createTestRepo, type TestRepo } from './test-repo.js';
 
 describe('parseGitVersion', () => {
@@ -19,6 +19,44 @@ describe('parseGitVersion', () => {
 
   it('returns null for unexpected output', () => {
     expect(parseGitVersion('hub version 2.14')).toBeNull();
+  });
+});
+
+describe('linkedWorktreeId', () => {
+  it.each([
+    ['feat-x', 'wt-feat-x'],
+    ['main', 'wt-main'],
+    ['main1', 'wt-main1'],
+    ['wt-main', 'wt-wt-main'],
+    ['Ünïcode', 'wt-Ünïcode'],
+    ['my wt', 'wt-my%20wt'],
+    ['v1.2', 'wt-v1%2E2'],
+    ['x.lock', 'wt-x%2Elock'],
+    ['a..b', 'wt-a%2E%2Eb'],
+    ['100%', 'wt-100%25'],
+    ['a@{b}', 'wt-a%40%7Bb%7D'],
+    ['t~1^2:x?*[\\', 'wt-t%7E1%5E2%3Ax%3F%2A%5B%5C'],
+    ['tab\there', 'wt-tab%09here'],
+  ])('maps %j to %j', (name, expected) => {
+    expect(linkedWorktreeId(name)).toBe(expected);
+  });
+
+  it('never produces the main worktree id and keeps distinct names distinct', () => {
+    const names = ['main', 'main1', 'a b', 'a%20b', 'a-b', 'a.b', 'a%2Eb'];
+    const ids = names.map(linkedWorktreeId);
+    expect(ids).not.toContain('main');
+    expect(new Set(ids).size).toBe(names.length);
+  });
+
+  it('produces valid ref name components', async () => {
+    const { runGit } = await import('./git-exec.js');
+    for (const name of ['my wt', 'a..b', 'x.lock', 'a@{b}', 't~1^2:x?*[\\', 'end.']) {
+      await expect(
+        runGit(['check-ref-format', `refs/difit/wip/${linkedWorktreeId(name)}/x/0001`], {
+          cwd: tmpdir(),
+        }),
+      ).resolves.toBe('');
+    }
   });
 });
 
@@ -78,10 +116,22 @@ describe('resolveRepoContext', () => {
       toplevel: worktree.dir,
       gitDir: join(repo.dir, '.git', 'worktrees', 'feat-x'),
       commonDir: join(repo.dir, '.git'),
-      worktreeId: 'feat-x',
+      worktreeId: 'wt-feat-x',
       headSha: await repo.headSha(),
       branch: 'feat-x',
     });
+  });
+
+  it("gives a linked worktree named main an id distinct from the main worktree's", async () => {
+    repo = await createTestRepo();
+    await repo.git('checkout', '-q', '-b', 'develop');
+    const mainDir = join(dirname(repo.dir), 'elsewhere', 'main');
+    await repo.git('worktree', 'add', '-q', mainDir, 'main');
+
+    expect((await resolveRepoContext(repo.dir))?.worktreeId).toBe('main');
+    const linkedCtx = await resolveRepoContext(mainDir);
+    expect(linkedCtx?.gitDir).toBe(join(repo.dir, '.git', 'worktrees', 'main'));
+    expect(linkedCtx?.worktreeId).toBe('wt-main');
   });
 
   it('detects a rebase in progress (rebase-merge/)', async () => {

@@ -321,7 +321,7 @@ describe('prune against a real repository', () => {
 
     const pruned = await pruneSnapshots(await ctx(), { ...DEFAULT_SNAPSHOT_CONFIG, exclude: [] });
     expect(pruned).toBe(1);
-    expect((await listSnapshots(await ctx(), 'all')).map((s) => s.worktreeId)).toEqual(['kept']);
+    expect((await listSnapshots(await ctx(), 'all')).map((s) => s.worktreeId)).toEqual(['wt-kept']);
   });
 
   it('treats a worktree deleted from disk as orphan unless it is locked', async () => {
@@ -334,7 +334,25 @@ describe('prune against a real repository', () => {
     await fs.rm(locked.dir, { recursive: true, force: true });
 
     const live = await listLiveWorktreeIds(await ctx());
-    expect([...live].sort()).toEqual(['locked', 'main']);
+    expect([...live].sort()).toEqual(['main', 'wt-locked']);
+  });
+
+  it('keeps a linked worktree named main separate when pruning from either checkout', async () => {
+    const config = { ...DEFAULT_SNAPSHOT_CONFIG, exclude: [], maxStaleGroups: 0 };
+    await repo.git('checkout', '-q', '-b', 'develop');
+    await repo.commit('develop moves ahead', { 'dev.txt': 'dev' });
+    const linkedDir = join(repo.dir, '..', 'elsewhere', 'main');
+    await repo.git('worktree', 'add', '-q', linkedDir, 'main');
+
+    await snapshotAt('in main worktree');
+    await snapshotAt('in linked main', linkedDir);
+    // Different HEADs: before the fix, each side saw the other's group as stale.
+    expect(await pruneSnapshots(await ctx(), config)).toBe(0);
+    expect(await pruneSnapshots(await ctx(linkedDir), config)).toBe(0);
+    expect((await listSnapshots(await ctx(), 'all')).map((s) => s.worktreeId).sort()).toEqual([
+      'main',
+      'wt-main',
+    ]);
   });
 
   it('clears stale groups only, or every group of the worktree', async () => {

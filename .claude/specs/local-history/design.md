@@ -195,7 +195,7 @@ interface RepoContext {
   toplevel: string;
   gitDir: string;           // per-worktree (absolute)
   commonDir: string;        // shared (absolute)
-  worktreeId: string;       // 'main' or basename of .git/worktrees/<name>
+  worktreeId: string;       // 'main', or 'wt-<name>' for .git/worktrees/<name> (see Ref Layout)
   headSha: string | null;
   branch: string | null;
   operationInProgress: TimelineResponse['operationInProgress'];
@@ -407,11 +407,12 @@ refs/difit/wip/
 │   │   ├── 0002
 │   │   └── 0005  (0003, 0004 pruned by maxPerHead or never created)
 │   └── 2996c83…(40)/                       ← stale group (HEAD moved), TTL-pruned
-└── feat-x/                                 ← linked worktree .git/worktrees/feat-x
+└── wt-feat-x/                              ← linked worktree .git/worktrees/feat-x
     └── unborn/                             ← repo had no commits
         └── 0001  → parentless commit
 ```
 
+- **Worktree ids:** the main worktree is `main`; a linked worktree is `wt-<name>`, where `<name>` is its admin dir under `<commonDir>/worktrees/`. The prefix is required: git names a linked worktree `main` when its folder is called `main` (`git worktree add ../main main` from a repo on `develop`), and a shared `main/` namespace would let each checkout prune the other's snapshots as stale groups. Characters that are invalid in a ref component, plus `%` and `.`, are percent-encoded (`my wt` → `wt-my%20wt`, `v1.2` → `wt-v1%2E2`), because git < 2.30 didn't sanitise worktree names. The mapping is injective and never yields `main`. (Decided 2026-11-28.)
 - `<seq>` is zero-padded to 4 digits for readable `git for-each-ref` output and parsed numerically (it can exceed 9999). The next seq is `max(seq in group) + 1`, re-read on every retry.
 - Creation uses `git update-ref <ref> <sha> ""`, where the empty old value means create-only. A collision fails instead of overwriting (verified).
 
@@ -498,10 +499,10 @@ git rev-parse -q --verify HEAD^{commit}                               # empty �
 git symbolic-ref -q --short HEAD                                      # empty → detached
 git rev-parse --git-path rebase-merge --git-path rebase-apply \
               --git-path MERGE_HEAD --git-path CHERRY_PICK_HEAD --git-path REVERT_HEAD   # then fs.exists
-git worktree list --porcelain                                         # live worktree ids (prune only)
+ls <common-dir>/worktrees/   (+ each admin dir's gitdir / locked)    # live worktree ids (prune only)
 ```
 
-The worktree id is `main` when `absolute-git-dir == common dir`, else `basename(absolute-git-dir)` (`.git/worktrees/<name>`).
+The worktree id is `main` when `absolute-git-dir == common dir`, else `wt-` + the encoded `basename(absolute-git-dir)` (`.git/worktrees/<name>`). A linked worktree counts as live while its admin dir exists and either its work tree is still on disk or it is locked (`git worktree lock`).
 
 ### Working Tree → Tree (`buildWorkingTree`)
 
@@ -636,7 +637,7 @@ Tooltip on hover/focus (existing Tooltip component):
 | **Huge untracked directory** | `ls-files --others` counted before any hashing; over `maxUntrackedFiles` → snapshot refused with top-level directory counts; live tree falls back to `git diff <base>` with a warning. Single big files (> 5 MiB) are skipped and counted in `Difit-Skipped-Files`. |
 | **Untracked secrets** (e.g. un-ignored `.env`) | Would be copied into local objects. Mitigated by `difit.snapshot.exclude` (document `.env*` as a suggested default); refs are never pushed by default refspecs, but `git push --mirror` / `git bundle --all` would include them — documented. |
 | **Repo open in 2 difit instances** | Snapshots are created by whichever process asks, with no lock: create-only ref updates resolve races, and dedupe makes a racing second request with the same tree `unchanged`. Both servers' watchers see the ref and broadcast. Note: different ports are different browser origins, so localStorage comments are already per-instance today. |
-| **Worktrees** | Ref path includes worktree id; watcher on common dir filters `refs/difit/wip/<own-wt>/`; HEAD read per worktree; prune only touches own wt + orphaned wt ids. Removing a worktree → its refs pruned as orphans by the next prune anywhere. |
+| **Worktrees** | Ref path includes worktree id (`main` or `wt-<name>`, so a linked worktree folder named `main` can't collide); watcher on common dir filters `refs/difit/wip/<own-wt>/`; HEAD read per worktree; prune only touches own wt + orphaned wt ids. Removing a worktree → its refs pruned as orphans by the next prune anywhere. |
 | **Reftable backend** (`extensions.refStorage=reftable`) | Refs aren't files; watcher also watches `reftable/**`; fingerprint check filters noise. All other commands are backend-agnostic. |
 | **Submodules** | `add -u` records changed gitlinks; dirty submodule contents aren't captured (limitation, documented). |
 | **Git LFS / clean filters** | `git add` runs clean filters as usual; LFS objects land in `.git/lfs/objects`. Acceptable. |

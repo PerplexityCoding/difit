@@ -5,7 +5,7 @@ import type { OperationInProgress, SnapshotInfo } from '../../types/localHistory
 
 import type { SnapshotConfig } from './config.js';
 import { GitError, runGit } from './git-exec.js';
-import type { RepoContext } from './repo-context.js';
+import { linkedWorktreeId, MAIN_WORKTREE_ID, type RepoContext } from './repo-context.js';
 
 type PruneReason = 'orphan-worktree' | 'max-per-head' | 'stale-ttl' | 'max-stale-groups';
 
@@ -108,14 +108,14 @@ async function pathExists(path: string): Promise<boolean> {
 }
 
 /**
- * Worktree ids that still exist: `main` plus every `<commonDir>/worktrees/<id>`
- * whose work tree is still on disk. A locked worktree (e.g. on an unmounted
+ * Worktree ids that still exist: `main` plus `wt-<name>` for every
+ * `<commonDir>/worktrees/<name>` whose work tree is still on disk. A locked worktree (e.g. on an unmounted
  * drive) counts as live, and so does one whose admin files can't be read.
  */
 export async function listLiveWorktreeIds(
   ctx: Pick<RepoContext, 'commonDir' | 'worktreeId'>,
 ): Promise<Set<string>> {
-  const live = new Set<string>(['main', ctx.worktreeId]);
+  const live = new Set<string>([MAIN_WORKTREE_ID, ctx.worktreeId]);
   const adminRoot = join(ctx.commonDir, 'worktrees');
   let entries: string[];
   try {
@@ -124,8 +124,9 @@ export async function listLiveWorktreeIds(
     return live;
   }
   await Promise.all(
-    entries.map(async (id) => {
-      const adminDir = join(adminRoot, id);
+    entries.map(async (name) => {
+      const adminDir = join(adminRoot, name);
+      const id = linkedWorktreeId(name);
       if (await pathExists(join(adminDir, 'locked'))) {
         live.add(id);
         return;

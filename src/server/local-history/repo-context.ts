@@ -12,7 +12,7 @@ export interface RepoContext {
   gitDir: string;
   /** Git dir shared by all worktrees (absolute); refs live here. */
   commonDir: string;
-  /** `main` for the main worktree, otherwise the `.git/worktrees/<name>` basename. */
+  /** `main` for the main worktree, `wt-<name>` for `.git/worktrees/<name>` (see `linkedWorktreeId`). */
   worktreeId: string;
   /** `null` when HEAD is unborn (no commits yet). */
   headSha: string | null;
@@ -37,6 +37,33 @@ export function parseGitVersion(output: string): [number, number] | null {
   const match = /git version (\d+)\.(\d+)/.exec(output);
   if (!match) return null;
   return [Number(match[1]), Number(match[2])];
+}
+
+export const MAIN_WORKTREE_ID = 'main';
+
+/**
+ * Snapshot-ref id of a linked worktree, from its admin dir name under
+ * `<commonDir>/worktrees/`. The `wt-` prefix keeps linked ids apart from the
+ * main worktree's `main`: git happily names a linked worktree `main` (e.g.
+ * `git worktree add ../main main`), and sharing refs would let each checkout
+ * prune the other's snapshots as stale.
+ *
+ * Characters that can't appear in a ref name component are percent-encoded
+ * (git < 2.30 didn't sanitise worktree names, so `my wt` stayed as is). `%`
+ * and `.` are encoded too, which keeps the mapping injective and rules out
+ * `..`, a trailing `.` and a `.lock` suffix.
+ */
+export function linkedWorktreeId(adminDirName: string): string {
+  const encoded = Array.from(adminDirName)
+    .map((char) => {
+      if (!/[\u0000-\u0020\u007f~^:?*[\\%.@{}]/.test(char)) return char;
+      return Array.from(
+        new TextEncoder().encode(char),
+        (byte) => `%${byte.toString(16).toUpperCase().padStart(2, '0')}`,
+      ).join('');
+    })
+    .join('');
+  return `wt-${encoded}`;
 }
 
 let gitVersionCheck: Promise<void> | null = null;
@@ -110,7 +137,7 @@ export async function resolveRepoContext(cwd: string): Promise<RepoContext | nul
   const toplevel = await realpathOrSelf(toplevelLine);
   const gitDir = await realpathOrSelf(resolve(cwd, gitDirLine));
   const commonDir = await realpathOrSelf(resolve(cwd, commonDirLine));
-  const worktreeId = gitDir === commonDir ? 'main' : basename(gitDir);
+  const worktreeId = gitDir === commonDir ? MAIN_WORKTREE_ID : linkedWorktreeId(basename(gitDir));
 
   const [headSha, branch, operationInProgress] = await Promise.all([
     tryRunGit(['rev-parse', '-q', '--verify', 'HEAD^{commit}'], { cwd: toplevel }),

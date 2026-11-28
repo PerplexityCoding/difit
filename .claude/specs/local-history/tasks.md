@@ -17,7 +17,7 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
     - _Requirements: 15.3_
 
   - [x] 1.3 Create `repo-context.ts`
-    - Resolve toplevel, absolute gitdir, common dir, worktree id (`main` or the `.git/worktrees/<name>` basename), HEAD sha or unborn, branch or detached, the in-progress operation, and the minimum git version (2.25)
+    - Resolve toplevel, absolute gitdir, common dir, worktree id (`main`, or `wt-` + the encoded `.git/worktrees/<name>` basename), HEAD sha or unborn, branch or detached, the in-progress operation, and the minimum git version (2.25)
     - Tests: normal, unborn, detached, linked worktree, simulated `rebase-merge/` and `MERGE_HEAD`, outside a repo → `null`
     - _Requirements: 7.1, 7.2, 7.3, 7.5_
 

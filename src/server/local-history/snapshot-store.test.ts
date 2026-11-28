@@ -359,7 +359,7 @@ describe('snapshots in a real repository', () => {
     const [mainSnapshot] = await listSnapshots(await ctx(), 'current');
     const [wtSnapshot] = await listSnapshots(await ctx(worktree.dir), 'current');
     expect(mainSnapshot?.worktreeId).toBe('main');
-    expect(wtSnapshot?.worktreeId).toBe('wt');
+    expect(wtSnapshot?.worktreeId).toBe('wt-wt');
     expect(mainSnapshot?.seq).toBe(1);
     expect(wtSnapshot?.seq).toBe(1);
     expect(await listSnapshots(await ctx(), 'all')).toHaveLength(2);
