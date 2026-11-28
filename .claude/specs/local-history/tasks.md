@@ -166,48 +166,48 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
     - Tests with mocked `fetch` and `EventSource`
     - _Requirements: 8.5, 11.6, 13.1, 13.2_
 
-- [ ] 14. Components
-  - [ ] 14.1 Create `TimelinePoint.tsx` and `TimelineTrack.tsx` (presentational, vertical, newest on top)
+- [x] 14. Components
+  - [x] 14.1 Create `TimelinePoint.tsx` and `TimelineTrack.tsx` (presentational, vertical, newest on top)
     - Rows with glyph, truncated label and relative time; filled commits, hollow snapshots (dashed for `prompt`, labelled "(your edits)" when unlabelled), distinct live shape at the top, the merge-base and HEAD marks, the `+N older` marker at the bottom, the dimmed live point, the range tint, emphasised endpoints; listbox/option ARIA; roving tabindex
     - Component tests
     - _Requirements: 11.1, 11.2, 11.4, 12.4_
 
-  - [ ] 14.2 Add tooltips through the existing `Tooltip` component (short sha, subject or label, trigger, relative time, click hint), plus the notices for an in-progress operation and for the live fallback warning
+  - [x] 14.2 Add tooltips through the existing `Tooltip` component (short sha, subject or label, trigger, relative time, click hint), plus the notices for an in-progress operation and for the live fallback warning
     - _Requirements: 7.3, 9.2, 11.3_
 
-  - [ ] 14.3 Create `TimelineRail.tsx` (container)
+  - [x] 14.3 Create `TimelineRail.tsx` (container)
     - Right-hand rail (280 px) with its own vertical scroll; collapse to a 32 px dot strip, with the state in `localStorage` (try/catch); wire `useTimeline` and the selection functions; click / Ctrl or Cmd+click call `onSelectDiff`; keep the selection across refetches (no auto-follow); scroll to the top on first render and on new points; pulse new points; render `null` when there's no timeline
     - Tests: the click → selection payload, a range, a 404 hides the rail, a refetch keeps the selection, the collapse state persists
     - _Requirements: 11.1, 11.5, 11.6, 11.8, 12.1, 12.2, 12.3, 13.2, 13.3_
 
-  - [ ] 14.4 Mount it in `App.tsx` (about 3 lines, right after `</main>`, hidden when `isMobile`), passing `diffData.baseCommitish`, `diffData.targetCommitish` and `handleRevisionChange`
+  - [x] 14.4 Mount it in `App.tsx` (about 3 lines, right after `</main>`, hidden when `isMobile`), passing `diffData.baseCommitish`, `diffData.targetCommitish` and `handleRevisionChange`
     - Check by hand that `DiffQuickMenu` and `RevisionDetailModal` still work for branches, staged and working, and that the file-tree resize still works
     - _Requirements: 11.1, 11.8, 14.1, 15.2_
 
-  - [ ] 14.5 Create `StaleGroupSection.tsx`: collapsed previous-HEAD sections (short sha, subject, count, expiry) with selectable points when expanded and a 🗑 button (confirm → `DELETE /api/snapshots/groups/:head`)
+  - [x] 14.5 Create `StaleGroupSection.tsx`: collapsed previous-HEAD sections (short sha, subject, count, expiry) with selectable points when expanded and a 🗑 button (confirm → `DELETE /api/snapshots/groups/:head`)
     - Component tests
     - _Requirements: 5.7, 11.7_
 
-  - [ ] 14.6 Snapshot note in UI prompts: `snapshotPromptNote.ts` (filled by `useTimeline`), plus `note: getSnapshotPromptNote(...)` in the `App.tsx` copy-prompt contexts (about 2 lines)
+  - [x] 14.6 Snapshot note in UI prompts: `snapshotPromptNote.ts` (filled by `useTimeline`), plus `note: getSnapshotPromptNote(...)` in the `App.tsx` copy-prompt contexts (about 2 lines)
     - Tests: note for snapshot targets, none for `.`
     - _Requirements: 10.5_
 
-- [ ] 15. Interaction polish
-  - [ ] 15.1 Add the "📸 Snapshot" button with an inline result toast (created #n, or the skip reason)
+- [x] 15. Interaction polish
+  - [x] 15.1 Add the "📸 Snapshot" button with an inline result toast (created #n, or the skip reason)
     - _Requirements: 8.5_
 
-  - [ ] 15.2 Create `useTimelineHotkeys.ts` (`<` / `>` with `useKey: true`) and add one row to `HelpModal`
+  - [x] 15.2 Create `useTimelineHotkeys.ts` (`<` / `>` with `useKey: true`) and add one row to `HelpModal`
     - Test that it doesn't fire while an input is focused
     - _Requirements: 12.7_
 
-  - [ ] 15.3 Check the vertical scroll with more than 60 points and two expanded stale groups; check that the rail stays hidden on mobile
+  - [x] 15.3 Check the vertical scroll with more than 60 points and two expanded stale groups; check that the rail stays hidden on mobile
     - _Requirements: 11.5, 11.8_
 
-- [ ] 16. Final verification
-  - [ ] 16.1 Run `pnpm check`, `pnpm format`, `pnpm test`, `pnpm build`, `pnpm build:site` and `pnpm knip`; fix any unused exports
+- [x] 16. Final verification
+  - [x] 16.1 Run `pnpm check`, `pnpm format`, `pnpm test`, `pnpm build`, `pnpm build:site` and `pnpm knip`; fix any unused exports
     - _Requirements: 15.3, 15.4_
 
-  - [ ] 16.2 Run the manual end-to-end checklist from the "Manual Verification" section of `design.md` and record the results there
+  - [x] 16.2 Run the manual end-to-end checklist from the "Manual Verification" section of `design.md` and record the results there
     - _Requirements: all_
 
 ## Optional / Later

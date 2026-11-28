@@ -706,6 +706,22 @@ Run `difit .` in a scratch repo with the hooks installed. Do three Claude turns 
 - after a commit, the timeline shows the new HEAD with no snapshots;
 - `pnpm build:site` and the site still work.
 
+**Verified 2026-11-28 (task 16.2)** with the built CLI in a scratch repo (`main` with 2 commits, `feature` with 1), driven by headless Chromium through Playwright. The hook runs were `difit snapshot --hook` with `UserPromptSubmit` / `Stop` payloads on stdin (the code path the real hooks use, already checked with real Claude turns in 6.3):
+
+- Points: `#1 stop "add a greeting function"`, `#2 prompt` shown as "(your edits)" with a dashed glyph, `#3 stop`, `#4 stop`. The third `UserPromptSubmit` was skipped as `unchanged`.
+- Initial `difit .` view: highlighted as the range HEAD → live (both endpoints ringed, the snapshots between tinted).
+- Clicking each point showed the expected diff: #1 = `feature.ts` + the untracked `notes.md`, #2 = only the manual edit, #3 = the new test file, #4 = the rename. Live against #4 was empty and the live point was dimmed ("no changes").
+- Range #3 then Ctrl+click #1 showed #1 → #3. `<` / `>` stepped the single selection.
+- Tooltip: `#3 · 88b5776 · end of a Claude turn · <date>`, the label, and `click: #2 → #3 · ctrl/⌘-click: range`.
+- A comment made on #1 → #2 was still there after a server restart on the same port.
+- A `difit snapshot` run from the terminal while the page was open added the point within about a second, with no reload and no change to the displayed diff.
+- After `git commit`, the rail showed the new HEAD with no snapshots, and the old group as "previous HEAD 0636f6b (5)" with its subject and "expires in 6d". The diff that was being shown (#1 → #2) stayed highlighted inside the stale group, and clicking a stale snapshot showed it against its old HEAD.
+- 📸 with nothing changed showed "No changes since #4".
+- Existing UI: the revision menu still opens and lists commits; the file-tree resize handle still drags (468 → 548 px); collapsing the rail leaves a 32 px strip of dots.
+- 15.3: 74 rows (current group capped at 50 snapshots, 16 commits, 2 expanded stale groups): the rail scrolls on its own (1908 px of content in 813 px), the page itself doesn't scroll, and long labels are truncated. At 390 px wide the rail isn't rendered.
+- Static site (`pnpm build:site`, served under `/difit/`): `/` and `/preview/` load with no rail and no page errors.
+- Adjustment made: the revision menu printed the full 40-character shas the rail sends. `DiffQuickMenu` now falls back to the server's resolved short sha for a full sha it doesn't list (one line).
+
 ## Decisions (answered 2026-11-28)
 
 1. **Placement:** right-hand history rail. The layout is files | diff | history (the side-rail alternative with history and diff swapped).
