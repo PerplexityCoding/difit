@@ -38,11 +38,20 @@ interface CommentsChangedWatchEvent {
   timestamp: string;
 }
 
+// difit fork (local history): HEAD or the current snapshot group changed.
+interface TimelineChangedWatchEvent {
+  type: 'timelineChanged';
+  /** HEAD sha + snapshot shas; lets clients skip refetches. */
+  fingerprint: string;
+  timestamp: string;
+}
+
 export type WatchEvent =
   | ConnectedWatchEvent
   | ReloadWatchEvent
   | ErrorWatchEvent
-  | CommentsChangedWatchEvent;
+  | CommentsChangedWatchEvent
+  | TimelineChangedWatchEvent;
 
 export interface ClientWatchState {
   isWatchEnabled: boolean;

@@ -186,6 +186,31 @@ describe('useFileWatch', () => {
       });
     });
 
+    it('ignores timelineChanged events (the timeline rail has its own EventSource)', async () => {
+      const onReload = vi.fn();
+      const onCommentsChanged = vi.fn();
+      const { result } = renderHook(() => useFileWatch(onReload, onCommentsChanged));
+
+      await waitFor(() => {
+        expect(result.current.isConnected).toBe(true);
+      });
+
+      act(() => {
+        MockEventSource.instances[0]!.dispatchMessage(
+          JSON.stringify({
+            type: 'timelineChanged',
+            fingerprint: 'abc',
+            timestamp: new Date().toISOString(),
+          }),
+        );
+      });
+
+      expect(result.current.shouldReload).toBe(false);
+      expect(result.current.error).toBeNull();
+      expect(onReload).not.toHaveBeenCalled();
+      expect(onCommentsChanged).not.toHaveBeenCalled();
+    });
+
     it('should handle malformed messages gracefully', async () => {
       const { result } = renderHook(() => useFileWatch());
 

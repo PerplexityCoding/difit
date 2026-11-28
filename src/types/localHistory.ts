@@ -49,3 +49,75 @@ export type SnapshotResult =
       skippedPaths: string[];
     }
   | { status: 'skipped'; reason: SnapshotSkipReason; detail?: string };
+
+// ---------------------------------------------------------------------------
+// Timeline (GET /api/timeline)
+
+export interface TimelineCommitPoint {
+  kind: 'commit';
+  /** Full sha. */
+  id: string;
+  sha: string;
+  shortSha: string;
+  /** First parent; null for a root commit. */
+  parentSha: string | null;
+  subject: string;
+  /** ISO 8601, from the committer date. */
+  committedAt: string;
+  isHead: boolean;
+  isMergeBase: boolean;
+}
+
+interface TimelineSnapshotPoint {
+  kind: 'snapshot';
+  /** Full sha of the snapshot commit. */
+  id: string;
+  snapshot: SnapshotInfo;
+}
+
+export interface TimelineLivePoint {
+  kind: 'live';
+  id: 'live';
+  /** The live tree equals the previous point's tree. */
+  sameAsPrevious: boolean;
+  /** False when the untracked-file limit (or an error) forced the `git diff <base>` fallback. */
+  untrackedIncluded: boolean;
+  warning: string | null;
+}
+
+export type TimelinePoint = TimelineCommitPoint | TimelineSnapshotPoint | TimelineLivePoint;
+
+export interface TimelineStaleGroup {
+  /** Null for the `unborn` group. */
+  headSha: string | null;
+  headShortSha: string | null;
+  /** Null when the old HEAD commit is no longer reachable. */
+  headSubject: string | null;
+  /** Oldest → newest. */
+  snapshots: SnapshotInfo[];
+  /** Newest snapshot's createdAt + staleTtl (ISO 8601). */
+  expiresAt: string;
+}
+
+export interface TimelineResponse {
+  version: 1;
+  head: {
+    /** Null when unborn. */
+    sha: string | null;
+    /** Null when detached. */
+    branch: string | null;
+    detached: boolean;
+    unborn: boolean;
+  };
+  /** The ref the merge-base is computed against, e.g. `origin/main`. */
+  baseRef: string | null;
+  /** Oldest → newest; the last point is always the live point (the rail renders newest on top). */
+  points: TimelinePoint[];
+  /** Older branch commits not returned. */
+  omittedCommits: number;
+  operationInProgress: OperationInProgress | null;
+  /** Newest first; shown collapsed below the history. */
+  staleGroups: TimelineStaleGroup[];
+  /** HEAD sha + current group snapshot shas, as broadcast in `timelineChanged`. */
+  fingerprint: string;
+}

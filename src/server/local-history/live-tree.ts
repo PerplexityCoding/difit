@@ -7,7 +7,7 @@ import { readSnapshotConfig, type SnapshotConfig } from './config.js';
 import type { RepoContext } from './repo-context.js';
 import { buildWorkingTree, TooManyUntrackedError } from './working-tree.js';
 
-interface LiveTreeState {
+export interface LiveTreeState {
   /** `null` when the build fell back (see `warning`). */
   treeSha: string | null;
   /** False when the fallback (`git diff <base>`, no untracked files) applies. */

@@ -111,12 +111,12 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
   - [x] 7.3 Skip the untracked-files prompt and `git add -N` when the target is `.` (`cli/index.ts`, 1–2 lines), with a test in `index.test.ts`
     - _Requirements: 9.4_
 
-- [ ] 8. Timeline data
-  - [ ] 8.1 Add the timeline types to `src/types/localHistory.ts`, and `TimelineChangedWatchEvent` to the `WatchEvent` union in `src/types/watch.ts`
+- [x] 8. Timeline data
+  - [x] 8.1 Add the timeline types to `src/types/localHistory.ts`, and `TimelineChangedWatchEvent` to the `WatchEvent` union in `src/types/watch.ts`
     - Check that `useFileWatch` ignores the unknown event type (add a test if it isn't already covered)
     - _Requirements: 8.4, 13.1_
 
-  - [ ] 8.2 Create `timeline.ts`: `buildTimeline()`
+  - [x] 8.2 Create `timeline.ts`: `buildTimeline()`
     - Base ref through the existing `getOriginDefaultBranch` / `getDefaultBranch`; merge-base; branch commits (≤ 50, with `omittedCommits`); merge-base plus 2 context commits; fallback to the last 8 commits; current group snapshots; live point (`sameAsPrevious`, `untrackedIncluded`, `warning`); HEAD info; `operationInProgress`; `staleGroups` (old HEAD subject, snapshots, `expiresAt`)
     - Tests: feature branch, HEAD on the default branch, no default branch, more than 50 commits, unborn, detached, root commit `parentSha: null`
     - _Requirements: 7.1, 7.2, 8.1, 8.2, 8.3, 8.4_
