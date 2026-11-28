@@ -97,6 +97,8 @@ const resolveDisplayLabel = (
       (c) => c.shortHash === resolvedValue || c.hash === resolvedValue,
     );
     if (resolvedCommit) return getCommitLabel(resolvedCommit, false);
+    // difit fork: a full sha nobody lists (e.g. a snapshot picked in the history rail).
+    if (/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/i.test(value)) return resolvedValue;
   }
 
   return value;
