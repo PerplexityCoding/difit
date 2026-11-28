@@ -13,8 +13,10 @@ import {
 } from './snapshot-watcher.js';
 import { createTestRepo, type TestRepo } from './test-repo.js';
 
-/** Long enough for inotify delivery + the 250 ms debounce + the fingerprint check. */
-const SETTLE_MS = 900;
+/** Debounce used by these tests (250 ms in the server). */
+const DEBOUNCE_MS = 50;
+/** Long enough for event delivery + the debounce + the fingerprint check. */
+const SETTLE_MS = 400;
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 
 async function contextOf(dir: string): Promise<RepoContext> {
@@ -75,6 +77,7 @@ describe('startSnapshotWatcher', () => {
       ctx: await contextOf(dir),
       broadcast: (event) => events.push(event),
       onHeadChange,
+      debounceMs: DEBOUNCE_MS,
       onWarning: () => {},
     });
   };
@@ -155,7 +158,7 @@ describe('FileWatcherService in DOT mode', () => {
     service = new FileWatcherService();
     written = [];
     vi.spyOn(console, 'log').mockImplementation(() => {});
-    await service.start(DiffMode.DOT, repo.dir, 100);
+    await service.start(DiffMode.DOT, repo.dir, DEBOUNCE_MS);
     // Fake SSE client.
     service.addClient({ write: (chunk: string) => written.push(chunk) } as unknown as Response);
     await settle();
