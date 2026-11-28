@@ -144,8 +144,8 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
   - [x] 10.2 Check that snapshot creation triggers no `reload` event from the existing `FileWatcherService` in `DOT` mode (integration test with a fake SSE client)
     - _Requirements: 13.4_
 
-- [ ] 11. Static site
-  - [ ] 11.1 Make `/api/timeline` return 404 in `staticApiBridge.ts`, with a test; run `pnpm build:site`
+- [x] 11. Static site
+  - [x] 11.1 Make `/api/timeline` return 404 in `staticApiBridge.ts`, with a test; run `pnpm build:site`
     - _Requirements: 11.6, 14.3_
 
 ## Phase 4 — Timeline UI
