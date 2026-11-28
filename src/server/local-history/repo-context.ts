@@ -1,9 +1,9 @@
 import { promises as fs } from 'node:fs';
 import { basename, resolve } from 'node:path';
 
-import { GitError, runGit, tryRunGit } from './git-exec.js';
+import type { OperationInProgress } from '../../types/localHistory.js';
 
-type OperationInProgress = 'rebase' | 'merge' | 'cherry-pick' | 'revert';
+import { GitError, runGit, tryRunGit } from './git-exec.js';
 
 export interface RepoContext {
   /** Absolute path of the work tree root; use it as `cwd` for every later git call. */

@@ -37,17 +37,17 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
     - Real `.git/index` bytes, `stash list`, heads/tags and `status --porcelain=v2` unchanged. Cover staged changes, intent-to-add entries, deletions, ignored files, untracked files, an oversize file, a nested repo, a filename containing `*`, and the too-many-untracked case
     - _Requirements: 1.1, 1.2, 1.3, 6.1, 6.2, 6.4_
 
-- [ ] 3. Snapshot store
-  - [ ] 3.1 Create `src/types/localHistory.ts` with `SnapshotInfo`, `SnapshotTrigger`, `SnapshotSkipReason` and `SnapshotResult` (timeline types come in 8.1)
+- [x] 3. Snapshot store
+  - [x] 3.1 Create `src/types/localHistory.ts` with `SnapshotInfo`, `SnapshotTrigger`, `SnapshotSkipReason` and `SnapshotResult` (timeline types come in 8.1)
     - _Requirements: 2.2_
 
-  - [ ] 3.2 Create the read side of `snapshot-store.ts`
+  - [x] 3.2 Create the read side of `snapshot-store.ts`
     - Ref path helpers (`refs/difit/wip/<wt>/<head|unborn>/<seq>`, 4-digit padding, numeric parse)
     - Commit message format and trailer parsing; `listSnapshots(scope)` with a single `for-each-ref` call
     - Tests: parsing (unicode and colons in labels, missing trailers, commits without `Difit-Snapshot` ignored)
     - _Requirements: 2.1, 2.2, 2.5, 2.6_
 
-  - [ ] 3.3 Create the write side of `snapshot-store.ts`: `createSnapshot()`
+  - [x] 3.3 Create the write side of `snapshot-store.ts`: `createSnapshot()`
     - Dedupe (`unchanged`, `clean`), env identity, `commit-tree --no-gpg-sign [-p]`, create-only `update-ref`, retry loop (5), skip on an in-progress operation, and `disabled` in hook mode only (the `enabled` flag defaults to false)
     - Tests: create and dedupe, unborn (no parent), detached, `commit.gpgSign=true` + `gpg.program=false`, no user identity / `user.useConfigOnly`, 2 parallel calls giving one `created` and one `unchanged` with no lost ref, seq never reused
     - _Requirements: 1.4, 1.5, 2.1, 2.3, 2.4, 2.5, 7.1, 7.2, 7.3, 7.6_
