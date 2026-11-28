@@ -180,3 +180,80 @@ export function stateFromDisplayedDiff(
   }
   return NONE;
 }
+
+// ---------------------------------------------------------------------------
+// Several lists: the main timeline plus each expanded stale group's snapshots.
+// A point is diffed against the previous point of its own list; a range across
+// two lists orders its endpoints by time.
+
+/** Commit or snapshot time in ms; the live point is always the newest. */
+function pointTime(point: TimelinePoint): number {
+  if (point.kind === 'live') return Number.POSITIVE_INFINITY;
+  return Date.parse(point.kind === 'commit' ? point.committedAt : point.snapshot.createdAt);
+}
+
+function listContaining(lists: TimelinePoint[][], pointId: string): TimelinePoint[] | undefined {
+  return lists.find((list) => indexOfPoint(list, pointId) >= 0);
+}
+
+function findPoint(lists: TimelinePoint[][], pointId: string): TimelinePoint | undefined {
+  return listContaining(lists, pointId)?.find((point) => point.id === pointId);
+}
+
+/** `selectionForState` over several lists. */
+export function selectionForLists(
+  lists: TimelinePoint[][],
+  state: TimelineSelectionState,
+): DiffSelection | null {
+  if (state.kind === 'none') return null;
+  if (state.kind === 'single') {
+    const list = listContaining(lists, state.pointId);
+    return list ? selectionForState(list, state) : null;
+  }
+  const anchorList = listContaining(lists, state.anchorId);
+  if (anchorList && anchorList === listContaining(lists, state.otherId)) {
+    return selectionForState(anchorList, state);
+  }
+  const anchor = findPoint(lists, state.anchorId);
+  const other = findPoint(lists, state.otherId);
+  if (!anchor || !other) return null;
+  const [older, newer] = pointTime(anchor) <= pointTime(other) ? [anchor, other] : [other, anchor];
+  if (older.kind === 'live') return null;
+  return { baseCommitish: pointCommitish(older), targetCommitish: pointCommitish(newer) };
+}
+
+/** `stepSelection` within the list of the selected point (the main list when there is none). */
+export function stepSelectionInLists(
+  lists: TimelinePoint[][],
+  state: TimelineSelectionState,
+  delta: -1 | 1,
+): TimelineSelectionState {
+  const fromId =
+    state.kind === 'single' ? state.pointId : state.kind === 'range' ? state.anchorId : null;
+  const list = (fromId === null ? undefined : listContaining(lists, fromId)) ?? lists[0] ?? [];
+  return stepSelection(state, delta, list);
+}
+
+/** `stateFromDisplayedDiff` over several lists, including ranges across two of them. */
+export function stateFromDisplayedDiffInLists(
+  lists: TimelinePoint[][],
+  base: string,
+  target: string,
+  current?: TimelineSelectionState,
+): TimelineSelectionState {
+  if (current) {
+    const currentSelection = selectionForLists(lists, current);
+    if (currentSelection && sameDiff(currentSelection, base, target)) return current;
+  }
+  for (const list of lists) {
+    const state = stateFromDisplayedDiff(list, base, target);
+    if (state.kind !== 'none') return state;
+  }
+
+  const targetPoint = lists.map((list) => list[findPointIndex(list, target)]).find(Boolean);
+  const basePoint = lists.map((list) => list[findPointIndex(list, base)]).find(Boolean);
+  if (targetPoint && basePoint && pointTime(basePoint) < pointTime(targetPoint)) {
+    return { kind: 'range', anchorId: targetPoint.id, otherId: basePoint.id };
+  }
+  return NONE;
+}

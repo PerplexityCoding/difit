@@ -12,9 +12,12 @@ import {
 import {
   applyClick,
   previousSelectionBase,
+  selectionForLists,
   selectionForState,
   stateFromDisplayedDiff,
+  stateFromDisplayedDiffInLists,
   stepSelection,
+  stepSelectionInLists,
   type TimelineSelectionState,
 } from './timelineSelection.js';
 
@@ -253,5 +256,64 @@ describe('stateFromDisplayedDiff', () => {
   it('drops the current state when its points are gone after a refetch', () => {
     const refetched = [commit(C1, PARENT), commit(C2, C1, true), LIVE];
     expect(stateFromDisplayedDiff(refetched, short(S1), short(S2), single(S2))).toEqual(none);
+  });
+});
+
+describe('several lists (main timeline + stale groups)', () => {
+  const OLD_HEAD = sha('7f');
+  const T1 = sha('e5');
+  const T2 = sha('f6');
+  const stale: TimelinePoint[] = [snapshot(T1, 1, OLD_HEAD), snapshot(T2, 2, OLD_HEAD)].map(
+    (point) => ({
+      ...point,
+      snapshot: { ...point.snapshot, createdAt: '2026-11-28T09:00:00.000Z' },
+    }),
+  );
+  const LISTS = [POINTS, stale];
+
+  it.each([
+    ['a stale snapshot → its previous one', single(T2), { baseCommitish: T1, targetCommitish: T2 }],
+    [
+      'the first stale snapshot → its old HEAD',
+      single(T1),
+      { baseCommitish: OLD_HEAD, targetCommitish: T1 },
+    ],
+    ['a main point is unaffected', single('live'), { baseCommitish: S2, targetCommitish: '.' }],
+    [
+      'a range across lists, ordered by time',
+      range(S2, T1),
+      { baseCommitish: T1, targetCommitish: S2 },
+    ],
+    [
+      'a range from a stale snapshot to live',
+      range(T2, 'live'),
+      { baseCommitish: T2, targetCommitish: '.' },
+    ],
+    ['an unknown point', single('missing'), null],
+  ])('selectionForLists: %s', (_name, state, expected) => {
+    expect(selectionForLists(LISTS, state)).toEqual(expected);
+  });
+
+  it.each<[string, string, string, TimelineSelectionState]>([
+    ['a single stale snapshot', short(T1), short(T2), single(T2)],
+    ['the first stale snapshot', short(OLD_HEAD), short(T1), single(T1)],
+    ['a main single', short(S1), short(S2), single(S2)],
+    ['a cross-list range', short(T1), short(S2), range(S2, T1)],
+    ['a reversed cross-list range', short(S2), short(T1), none],
+  ])('stateFromDisplayedDiffInLists: %s', (_name, base, target, expected) => {
+    expect(stateFromDisplayedDiffInLists(LISTS, base, target)).toEqual(expected);
+  });
+
+  it('keeps a cross-list current state while it matches', () => {
+    const current = range(T1, S2);
+    expect(stateFromDisplayedDiffInLists(LISTS, short(T1), short(S2), current)).toBe(current);
+  });
+
+  it.each<[string, TimelineSelectionState, -1 | 1, TimelineSelectionState]>([
+    ['steps inside a stale group', single(T2), -1, single(T1)],
+    ['stays at the end of a stale group', single(T2), 1, single(T2)],
+    ['starts at the newest main point', none, -1, single('live')],
+  ])('stepSelectionInLists: %s', (_name, state, delta, expected) => {
+    expect(stepSelectionInLists(LISTS, state, delta)).toEqual(expected);
   });
 });
