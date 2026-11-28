@@ -26,14 +26,14 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
     - Tests: defaults, parsing, invalid values fall back to defaults with a warning
     - _Requirements: 1.6, 4.6, 5.1, 5.2, 5.3, 6.1, 6.2_
 
-- [ ] 2. Working tree → tree
-  - [ ] 2.1 Create `working-tree.ts`: `buildWorkingTree()`
+- [x] 2. Working tree → tree
+  - [x] 2.1 Create `working-tree.ts`: `buildWorkingTree()`
     - Temp dir in `os.tmpdir()`; copy the real index when present; `add -u`; `ls-files -z --others --exclude-standard`; filter (nested repos, `exclude`, `maxFileSize`); `add --pathspec-from-file` with `GIT_LITERAL_PATHSPECS=1`; `write-tree`; remove the temp dir in `finally`
     - Throw `TooManyUntrackedError` carrying the count and the top-level directory breakdown
     - Retry once on "pathspec did not match"
     - _Requirements: 1.1, 1.2, 1.6, 6.1, 6.2, 6.4_
 
-  - [ ] 2.2 Isolation and content tests for `buildWorkingTree()`
+  - [x] 2.2 Isolation and content tests for `buildWorkingTree()`
     - Real `.git/index` bytes, `stash list`, heads/tags and `status --porcelain=v2` unchanged. Cover staged changes, intent-to-add entries, deletions, ignored files, untracked files, an oversize file, a nested repo, a filename containing `*`, and the too-many-untracked case
     - _Requirements: 1.1, 1.2, 1.3, 6.1, 6.2, 6.4_
 
