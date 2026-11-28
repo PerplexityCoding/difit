@@ -311,7 +311,7 @@ describe('difit snapshot', () => {
       await fs.rm(join(stateDir, '..'), { recursive: true, force: true });
     });
 
-    it('takes a prompt then a stop snapshot that inherits the prompt label', async () => {
+    it('takes an unlabelled prompt snapshot, then a stop snapshot named after the prompt', async () => {
       await repo.writeFiles({ 'manual.txt': 'edited by hand' });
       const first = await runHook(
         payload('UserPromptSubmit', { prompt: 'add login form\nwith validation' }),
@@ -324,17 +324,17 @@ describe('difit snapshot', () => {
       }
       const snapshots = await listSnapshots(await ctx(), 'current');
       expect(snapshots.map((s) => [s.seq, s.trigger, s.label, s.sessionId])).toEqual([
-        [1, 'prompt', 'add login form', 'session-1'],
+        [1, 'prompt', null, 'session-1'],
         [2, 'stop', 'add login form', 'session-1'],
       ]);
       const log = await readLog();
       expect(log).toHaveLength(2);
       expect(log[0]).toMatch(
         new RegExp(
-          `^\\S+Z UserPromptSubmit session=session-1 ${repo.dir} created #1 [0-9a-f]{7} — add login form \\(\\d+ ms\\)$`,
+          `^\\S+Z UserPromptSubmit session=session-1 ${repo.dir} created #1 [0-9a-f]{7} \\(\\d+ ms\\)$`,
         ),
       );
-      expect(log[1]).toContain(' Stop session=session-1 ');
+      expect(log[1]).toMatch(/ Stop session=session-1 .* created #2 [0-9a-f]{7} — add login form /);
     });
 
     it('keeps the label when the prompt snapshot is skipped as clean', async () => {

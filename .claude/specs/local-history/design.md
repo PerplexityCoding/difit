@@ -268,7 +268,7 @@ $ difit snapshot
 - never writes to stdout: for `UserPromptSubmit`, stdout is injected into Claude's context;
 - always exits 0: exit 2 would block the stop or prompt;
 - appends one line per run to `~/.difit/state/snapshot.log` (honours `DIFIT_CONFIG_DIR`);
-- persists `{ sessionId → label }` in `~/.difit/state/labels.json` (bounded to 50 entries), so the `Stop` snapshot inherits the prompt label. The file lives outside the repo so it never triggers the file watcher.
+- persists `{ sessionId → label }` in `~/.difit/state/labels.json` (bounded to 50 entries), so the `Stop` snapshot inherits the prompt label. The `prompt` snapshot itself is unlabelled: it holds the manual edits made before the prompt. The file lives outside the repo so it never triggers the file watcher.
 
 ### 4. Claude Code Hook Configuration
 
@@ -306,7 +306,7 @@ Automatic snapshots are **opt-in per repository**: run `difit snapshot enable` o
 - Non-enabled repo: both hooks logged `skipped disabled`, no refs were created, and no label was written for that session.
 - The payload fields (`hook_event_name`, `session_id`, `cwd`, `prompt`) are as assumed. `--resume` keeps the `session_id`, so `Stop` inherits the label.
 - Each hook run took 12–66 ms, so the 15 s `timeout` leaves plenty of margin. No defaults changed.
-- **Open point (labels):** following R4.5, the `prompt` snapshot carries the label of the prompt being submitted. Its content, though, is the manual edit made *before* that prompt. So `#2` above reads "Append a second line 'bye'…", while its diff is `notes.txt`. Decision 8 expects such points to read "(your edits)". To be settled before 14.1.
+- **Labels (settled 2026-11-28):** the first run labelled the `prompt` snapshot with the prompt being submitted, so `#2` read "Append a second line 'bye'…" while its diff was `notes.txt`. Since then, `prompt` snapshots are unlabelled (shown as "(your edits)", decision 8), and the prompt names only the `Stop` snapshot of that turn (R4.5 updated).
 
 ### 5. Server Routes (`src/server/local-history/routes.ts`)
 

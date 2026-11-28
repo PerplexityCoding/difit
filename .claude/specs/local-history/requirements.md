@@ -68,7 +68,7 @@ Terminology used throughout:
 2. When `difit snapshot --hook` is run from a `UserPromptSubmit` hook, the system must take a snapshot with trigger `prompt`, so that edits the user made by hand between two Claude turns appear as their own step.
 3. In hook mode, the system must always exit with status 0, write nothing to stdout, and send diagnostics to a log file. A difit failure must never block Claude or inject text into Claude's context.
 4. In hook mode, the system must read the hook JSON from stdin and use its `cwd` to locate the repository. When `cwd` is not inside a git work tree, it must do nothing.
-5. When the `UserPromptSubmit` payload contains a prompt, the system must use its first line (truncated to 80 characters) as the label for that snapshot and for the following `Stop` snapshot of the same session.
+5. When the `UserPromptSubmit` payload contains a prompt, the system must use its first line (truncated to 80 characters) as the label of the following `Stop` snapshot of the same session. The `prompt` snapshot itself holds the edits made by hand before that prompt, so it has no label (the UI shows it as "(your edits)").
 6. Automatic snapshots are opt-in per repository. Unless `git config difit.snapshot.enabled` is `true` in that repository (it is off by default), hook mode must do nothing there. Manual snapshots (`difit snapshot` without `--hook`, the UI button) must work in any repository.
 7. Hook mode must finish well within the hook timeout. When it can't create its ref after 5 conflict retries, it must give up silently.
 

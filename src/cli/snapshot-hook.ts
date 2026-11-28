@@ -112,9 +112,12 @@ export async function runSnapshotHook(options: SnapshotHookOptions): Promise<voi
       onWarning(`label state: ${errorMessage(error)}`);
     }
 
+    const trigger = triggerForEvent(input.event);
     const result = await createSnapshot(ctx, {
-      label,
-      trigger: triggerForEvent(input.event),
+      // A prompt snapshot holds the edits made by hand *before* that prompt, so
+      // it stays unlabelled (shown as "(your edits)"); the prompt names the Stop.
+      label: trigger === 'prompt' ? null : label,
+      trigger,
       sessionId: input.sessionId,
       hookMode: true,
       config,
