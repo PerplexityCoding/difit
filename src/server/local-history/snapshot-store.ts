@@ -354,7 +354,10 @@ export async function pruneSnapshots(
 /** `worktree`: every group of this worktree; `stale`: all but the current group; or one group. */
 export type ClearScope = 'worktree' | 'stale' | { headSha: string | null };
 
-async function snapshotsToClear(ctx: RepoContext, scope: ClearScope): Promise<SnapshotInfo[]> {
+export async function snapshotsToClear(
+  ctx: RepoContext,
+  scope: ClearScope,
+): Promise<SnapshotInfo[]> {
   const snapshots = await listSnapshots(ctx, 'worktree');
   if (scope === 'worktree') return snapshots;
   if (scope === 'stale') return snapshots.filter((s) => s.baseHeadSha !== ctx.headSha);

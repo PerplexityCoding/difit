@@ -25,7 +25,7 @@ export interface SnapshotInfo {
   skippedFiles: number;
 }
 
-type SnapshotSkipReason =
+export type SnapshotSkipReason =
   /** Same tree as the latest snapshot in the group. */
   | 'unchanged'
   /** Group is empty and the tree equals HEAD^{tree}. */

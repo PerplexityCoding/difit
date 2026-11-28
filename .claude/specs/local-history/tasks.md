@@ -63,13 +63,13 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
     - Tests: atomicity (one bad old value means nothing is deleted), HEAD moved → stale group kept, then pruned with `maxStaleGroups=0`; a removed worktree's refs are pruned as orphans
     - _Requirements: 5.3, 5.4, 5.6, 7.4, 7.5_
 
-- [ ] 5. CLI command
-  - [ ] 5.1 Create `src/cli/snapshot.ts`: `difit snapshot [--label] [--json] [--quiet]`, and add `.addCommand(createSnapshotCommand())` to `src/cli/index.ts`
+- [x] 5. CLI command
+  - [x] 5.1 Create `src/cli/snapshot.ts`: `difit snapshot [--label] [--json] [--quiet]`, and add `.addCommand(createSnapshotCommand())` to `src/cli/index.ts`
     - Human output lines from the design; suggestions for `too-many-untracked` and skipped files; error outside a repo
     - Tests in `snapshot.test.ts` (run against a temp repo through the command action)
     - _Requirements: 3.1, 3.2, 3.3, 3.7, 6.3_
 
-  - [ ] 5.2 Add the `list [--all] [--json]`, `prune [--json]` and `clear [--yes]` subcommands
+  - [x] 5.2 Add the `list [--all] [--json]`, `prune [--json]` and `clear [--yes]` subcommands
     - `clear [--stale]` prompts with the existing `promptUser` helper unless `--yes` is passed
     - `enable` / `disable` set or unset `difit.snapshot.enabled` in the local git config; `list` prints whether automatic snapshots are on
     - Tests for each subcommand
