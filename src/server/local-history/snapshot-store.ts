@@ -1,4 +1,9 @@
-import type { SnapshotInfo, SnapshotResult, SnapshotTrigger } from '../../types/localHistory.js';
+import {
+  EMPTY_TREE_SHA,
+  type SnapshotInfo,
+  type SnapshotResult,
+  type SnapshotTrigger,
+} from '../../types/localHistory.js';
 
 import { readSnapshotConfig, type SnapshotConfig } from './config.js';
 import { GitError, runGit } from './git-exec.js';
@@ -7,7 +12,6 @@ import type { RepoContext } from './repo-context.js';
 import { buildWorkingTree, TooManyUntrackedError } from './working-tree.js';
 
 const SNAPSHOT_REF_ROOT = 'refs/difit/wip/';
-export const EMPTY_TREE_SHA = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
 const UNBORN_GROUP = 'unborn';
 const SEQ_PAD = 4;

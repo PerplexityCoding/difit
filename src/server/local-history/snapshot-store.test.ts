@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { EMPTY_TREE_SHA } from '../../types/localHistory.js';
+
 import { DEFAULT_SNAPSHOT_CONFIG, type SnapshotConfig } from './config.js';
 import { resolveRepoContext, type RepoContext } from './repo-context.js';
 import {
   createSnapshot,
-  EMPTY_TREE_SHA,
   formatSnapshotMessage,
   listSnapshots,
   parseSnapshotRecords,

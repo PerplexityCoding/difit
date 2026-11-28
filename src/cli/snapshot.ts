@@ -6,12 +6,16 @@ import { deleteSnapshotRefs } from '../server/local-history/prune.js';
 import { resolveRepoContext, type RepoContext } from '../server/local-history/repo-context.js';
 import {
   createSnapshot,
-  EMPTY_TREE_SHA,
   listSnapshots,
   pruneSnapshots,
   snapshotsToClear,
 } from '../server/local-history/snapshot-store.js';
-import type { SnapshotInfo, SnapshotResult, SnapshotSkipReason } from '../types/localHistory.js';
+import {
+  EMPTY_TREE_SHA,
+  type SnapshotInfo,
+  type SnapshotResult,
+  type SnapshotSkipReason,
+} from '../types/localHistory.js';
 
 import { getDifitStateDir, readStdin } from './hook-input.js';
 import { runSnapshotHook } from './snapshot-hook.js';

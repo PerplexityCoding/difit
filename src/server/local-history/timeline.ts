@@ -3,19 +3,20 @@
  * commits, the current HEAD's snapshots, the live working tree point and the
  * stale groups of previous HEADs.
  */
-import type {
-  SnapshotInfo,
-  TimelineCommitPoint,
-  TimelinePoint,
-  TimelineResponse,
-  TimelineStaleGroup,
+import {
+  EMPTY_TREE_SHA,
+  type SnapshotInfo,
+  type TimelineCommitPoint,
+  type TimelinePoint,
+  type TimelineResponse,
+  type TimelineStaleGroup,
 } from '../../types/localHistory.js';
 
 import type { SnapshotConfig } from './config.js';
 import { runGit, tryRunGit } from './git-exec.js';
 import type { LiveTreeState } from './live-tree.js';
 import type { RepoContext } from './repo-context.js';
-import { EMPTY_TREE_SHA, listSnapshots } from './snapshot-store.js';
+import { listSnapshots } from './snapshot-store.js';
 
 /** Branch commits returned before `omittedCommits` counts the rest. */
 export const MAX_BRANCH_COMMITS = 50;

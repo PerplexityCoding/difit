@@ -1,5 +1,8 @@
 // Local history (snapshots) types shared by the server, the CLI and the client.
 
+/** Git's empty tree: the base for the first point when there is no parent commit. */
+export const EMPTY_TREE_SHA = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+
 export type SnapshotTrigger = 'stop' | 'prompt' | 'cli' | 'ui';
 
 export type OperationInProgress = 'rebase' | 'merge' | 'cherry-pick' | 'revert';
@@ -68,7 +71,7 @@ export interface TimelineCommitPoint {
   isMergeBase: boolean;
 }
 
-interface TimelineSnapshotPoint {
+export interface TimelineSnapshotPoint {
   kind: 'snapshot';
   /** Full sha of the snapshot commit. */
   id: string;
