@@ -98,17 +98,17 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
 
 ## Phase 3 — Server API
 
-- [ ] 7. Live tree diff semantics
-  - [ ] 7.1 Add `setLiveTreeResolver()` to `GitDiffParser` (`git-diff.ts`, about 8 lines) and use it in the `.` branch
+- [x] 7. Live tree diff semantics
+  - [x] 7.1 Add `setLiveTreeResolver()` to `GitDiffParser` (`git-diff.ts`, about 8 lines) and use it in the `.` branch
     - Tests in `git-diff.test.ts`: with a resolver, `snapshot → .` doesn't show a snapshotted untracked file as deleted and `HEAD → .` shows a new untracked file as added; when the resolver returns `null`, today's behaviour is unchanged
     - _Requirements: 9.1, 9.2, 9.3_
 
-  - [ ] 7.2 Create the live tree provider in `local-history/live-tree.ts`
+  - [x] 7.2 Create the live tree provider in `local-history/live-tree.ts`
     - Wrap `buildWorkingTree()`: return `null` and record a warning on `TooManyUntrackedError` or on any other error; memoise for 1 s; invalidate on file-watch events
     - Tests: fallback and warning, memoisation
     - _Requirements: 9.1, 9.2_
 
-  - [ ] 7.3 Skip the untracked-files prompt and `git add -N` when the target is `.` (`cli/index.ts`, 1–2 lines), with a test in `index.test.ts`
+  - [x] 7.3 Skip the untracked-files prompt and `git add -N` when the target is `.` (`cli/index.ts`, 1–2 lines), with a test in `index.test.ts`
     - _Requirements: 9.4_
 
 - [ ] 8. Timeline data

@@ -31,6 +31,7 @@ const {
   shouldReadStdin,
 } = await import('./utils.js');
 const { getPrPatch, getPrCommentImports } = await import('./github.js');
+const { shouldHandleUntrackedFiles } = await import('./untracked-prompt.js');
 
 describe('CLI index.ts', () => {
   let mockGit: any;
@@ -531,6 +532,14 @@ describe('CLI index.ts', () => {
   });
 
   describe('Git operations', () => {
+    it('only prompts for untracked files (and runs git add -N) for working', () => {
+      // `.` diffs against the live tree, which already includes untracked files.
+      expect(shouldHandleUntrackedFiles('working')).toBe(true);
+      expect(shouldHandleUntrackedFiles('.')).toBe(false);
+      expect(shouldHandleUntrackedFiles('staged')).toBe(false);
+      expect(shouldHandleUntrackedFiles('HEAD')).toBe(false);
+    });
+
     it('handles untracked files for working directory', async () => {
       const untrackedFiles = ['file1.js', 'file2.js'];
       mockFindUntrackedFiles.mockResolvedValue(untrackedFiles);
@@ -629,7 +638,7 @@ describe('CLI index.ts', () => {
           });
         });
 
-      await program.parseAsync(['.', '--include-untracked'], { from: 'user' });
+      await program.parseAsync(['working', '--include-untracked'], { from: 'user' });
 
       expect(mockFindUntrackedFiles).toHaveBeenCalledWith(mockGit);
       expect(mockMarkFilesIntentToAdd).toHaveBeenCalledWith(mockGit, untrackedFiles);
@@ -668,7 +677,7 @@ describe('CLI index.ts', () => {
           });
         });
 
-      await program.parseAsync(['.'], { from: 'user' });
+      await program.parseAsync(['working'], { from: 'user' });
 
       expect(mockFindUntrackedFiles).toHaveBeenCalledWith(mockGit);
       expect(mockMarkFilesIntentToAdd).not.toHaveBeenCalled();

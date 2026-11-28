@@ -22,6 +22,7 @@ import {
 import { createCommentCommand } from './comment.js';
 import { getPrPatch, getPrCommentImports } from './github.js';
 import { createSnapshotCommand } from './snapshot.js';
+import { shouldHandleUntrackedFiles } from './untracked-prompt.js';
 import {
   BACKGROUND_CHILD_ENV,
   emitBackgroundHandshake,
@@ -274,7 +275,7 @@ program
         process.exit(1);
       }
 
-      if (selection.targetCommitish === 'working' || selection.targetCommitish === '.') {
+      if (shouldHandleUntrackedFiles(selection.targetCommitish)) {
         const git = simpleGit(repoPath);
         if (isBackgroundChild && !options.includeUntracked) {
           // Skip interactive prompts in detached background mode.
