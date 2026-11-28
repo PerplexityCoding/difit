@@ -8,6 +8,8 @@ import type { SnapshotResult, TimelineResponse } from '../../../types/localHisto
 import type { WatchEvent } from '../../../types/watch.js';
 import { resolveEventSourceUrl } from '../../utils/eventSourceUrl';
 
+import { rememberTimelineSnapshots } from './snapshotPromptNote';
+
 interface TimelineHook {
   /** `null` while loading, and whenever the server has no timeline (404, 400, 500…): render nothing. */
   timeline: TimelineResponse | null;
@@ -15,13 +17,20 @@ interface TimelineHook {
   refresh: () => Promise<void>;
   /** `POST /api/snapshots`; `null` when the request failed. */
   takeSnapshot: (label?: string) => Promise<SnapshotResult | null>;
+  /** `DELETE /api/snapshots/groups/:head` (`null` = the unborn group); false when it failed. */
+  deleteStaleGroup: (headSha: string | null) => Promise<boolean>;
 }
 
 async function fetchTimeline(): Promise<TimelineResponse | null> {
   try {
     const response = await fetch('/api/timeline');
     if (!response.ok) return null;
-    return (await response.json()) as TimelineResponse;
+    const body = (await response.json()) as Partial<TimelineResponse> | null;
+    // Anything else (an older server, a catch-all route) means there is no timeline.
+    if (body?.version !== 1 || !Array.isArray(body.points) || !Array.isArray(body.staleGroups)) {
+      return null;
+    }
+    return body as TimelineResponse;
   } catch {
     return null;
   }
@@ -51,6 +60,7 @@ export function useTimeline(): TimelineHook {
     const next = await fetchTimeline();
     if (!mountedRef.current || requestId !== requestIdRef.current) return;
     fingerprintRef.current = next?.fingerprint ?? null;
+    rememberTimelineSnapshots(next);
     setTimeline(next);
     setIsLoading(false);
     if (next) setIsAvailable(true);
@@ -108,5 +118,22 @@ export function useTimeline(): TimelineHook {
     [refresh],
   );
 
-  return { timeline, isLoading, refresh, takeSnapshot };
+  const deleteStaleGroup = useCallback(
+    async (headSha: string | null): Promise<boolean> => {
+      try {
+        const response = await fetch(
+          `/api/snapshots/groups/${encodeURIComponent(headSha ?? 'unborn')}`,
+          { method: 'DELETE' },
+        );
+        if (!response.ok) return false;
+        await refresh();
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [refresh],
+  );
+
+  return { timeline, isLoading, refresh, takeSnapshot, deleteStaleGroup };
 }

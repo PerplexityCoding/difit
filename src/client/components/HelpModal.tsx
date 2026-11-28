@@ -114,6 +114,17 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
                 </div>
                 <span className="text-github-text-secondary">Jump to last file</span>
               </div>
+              <div className="flex justify-between text-sm">
+                <div className="flex gap-2">
+                  <kbd className="px-2 py-1 bg-github-bg-tertiary border border-github-border rounded text-github-text-primary font-mono">
+                    &lt;
+                  </kbd>
+                  <kbd className="px-2 py-1 bg-github-bg-tertiary border border-github-border rounded text-github-text-primary font-mono">
+                    &gt;
+                  </kbd>
+                </div>
+                <span className="text-github-text-secondary">Older / newer history point</span>
+              </div>
             </div>
           </section>
 

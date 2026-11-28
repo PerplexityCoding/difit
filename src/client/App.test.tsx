@@ -13,6 +13,9 @@ import { useDiffComments } from './hooks/useDiffComments';
 import { useViewedFiles } from './hooks/useViewedFiles';
 import { useViewport } from './hooks/useViewport';
 
+// difit fork: the history rail fetches its own data (tested in components/timeline/).
+vi.mock('./components/timeline/TimelineRail', () => ({ TimelineRail: () => null }));
+
 // Mock the useViewport hook
 vi.mock('./hooks/useViewport', () => ({
   useViewport: vi.fn(() => ({ isMobile: false, isDesktop: true })),
