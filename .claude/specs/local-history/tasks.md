@@ -4,24 +4,24 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
 
 ## Phase 1 — Snapshot core and CLI
 
-- [ ] 1. Git plumbing foundations
-  - [ ] 1.1 Create `src/server/local-history/git-exec.ts`
+- [x] 1. Git plumbing foundations
+  - [x] 1.1 Create `src/server/local-history/git-exec.ts`
     - `runGit(args, { cwd, env?, input? })` built on `execFile`: argv arrays only, explicit `cwd`, stdin input, trimmed stdout, typed `GitError` carrying stderr
     - Env sanitising: drop inherited `GIT_INDEX_FILE`, `GIT_DIR`, `GIT_WORK_TREE`, `GIT_PREFIX` before applying overrides
     - Tests: env sanitising, error propagation
     - _Requirements: 1.3, 1.5_
 
-  - [ ] 1.2 Create the test helper `src/server/local-history/test-repo.ts`
+  - [x] 1.2 Create the test helper `src/server/local-history/test-repo.ts`
     - `createTestRepo({ commits?, unborn? })` in a temp dir with an isolated config (`GIT_CONFIG_GLOBAL=/dev/null`, local user), `addWorktree()`, `writeFiles()`, `cleanup()`
     - Imported only by tests. `tsconfig.cli.json` already compiles `*.test.ts` into `dist/`, so it's harmless there; confirm `pnpm knip` doesn't flag it as unused
     - _Requirements: 15.3_
 
-  - [ ] 1.3 Create `repo-context.ts`
+  - [x] 1.3 Create `repo-context.ts`
     - Resolve toplevel, absolute gitdir, common dir, worktree id (`main` or the `.git/worktrees/<name>` basename), HEAD sha or unborn, branch or detached, the in-progress operation, and the minimum git version (2.25)
     - Tests: normal, unborn, detached, linked worktree, simulated `rebase-merge/` and `MERGE_HEAD`, outside a repo → `null`
     - _Requirements: 7.1, 7.2, 7.3, 7.5_
 
-  - [ ] 1.4 Create `config.ts`
+  - [x] 1.4 Create `config.ts`
     - Read `difit.snapshot.*` via `git config --get` / `--get-all`, with defaults; parse durations (`7d`, `24h`, `30m`, `0`) and sizes (`5m`, `512k`)
     - Tests: defaults, parsing, invalid values fall back to defaults with a warning
     - _Requirements: 1.6, 4.6, 5.1, 5.2, 5.3, 6.1, 6.2_
