@@ -150,18 +150,18 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
 
 ## Phase 4 — Timeline UI
 
-- [ ] 12. Selection logic
-  - [ ] 12.1 Create `src/client/components/timeline/timelineSelection.ts` with `previousSelectionBase`, `selectionForState`, `applyClick` and `stepSelection`
+- [x] 12. Selection logic
+  - [x] 12.1 Create `src/client/components/timeline/timelineSelection.ts` with `previousSelectionBase`, `selectionForState`, `applyClick` and `stepSelection`
     - Explicit-sha bases (parent sha, previous point, or the empty tree); range ordering; anchor rules; max 2 points
     - Table-driven tests
     - _Requirements: 12.1, 12.2, 12.3, 12.7_
 
-  - [ ] 12.2 Add `stateFromDisplayedDiff` (highlight derived from the diff actually displayed, by short sha prefix match; `.` → live)
+  - [x] 12.2 Add `stateFromDisplayedDiff` (highlight derived from the diff actually displayed, by short sha prefix match; `.` → live)
     - Tests: single, range, the oldest-commit base, the empty tree, a non-timeline selection → none, the initial `difit .` → HEAD→live range
     - _Requirements: 12.4, 12.5, 12.6_
 
-- [ ] 13. Data hook
-  - [ ] 13.1 Create `useTimeline.ts`
+- [x] 13. Data hook
+  - [x] 13.1 Create `useTimeline.ts`
     - Fetch `/api/timeline` (non-OK → `null`); open its own `EventSource` on `/api/watch` through `resolveEventSourceUrl`; refetch on `timelineChanged` when the fingerprint differs; `takeSnapshot()` → `POST /api/snapshots`
     - Tests with mocked `fetch` and `EventSource`
     - _Requirements: 8.5, 11.6, 13.1, 13.2_
