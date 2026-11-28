@@ -46,12 +46,21 @@ interface TimelineChangedWatchEvent {
   timestamp: string;
 }
 
+// difit fork (claude replies): a thread status or the bridge connection changed.
+interface ClaudeChangedWatchEvent {
+  type: 'claudeChanged';
+  /** Same as ClaudeStateResponse.version. */
+  version: number;
+  timestamp: string;
+}
+
 export type WatchEvent =
   | ConnectedWatchEvent
   | ReloadWatchEvent
   | ErrorWatchEvent
   | CommentsChangedWatchEvent
-  | TimelineChangedWatchEvent;
+  | TimelineChangedWatchEvent
+  | ClaudeChangedWatchEvent;
 
 export interface ClientWatchState {
   isWatchEnabled: boolean;

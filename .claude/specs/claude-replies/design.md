@@ -766,6 +766,21 @@ The user asked for the implementation to go ahead without further questions, so 
 6. Snapshot link: **only the fix** (`#6 → #7`).
 7. 30 comments: **20 + 10**.
 
+## Implementation Notes (Phase 1, 2026-11-29)
+
+Where the code departs from or adds to the sections above:
+
+- **Shared modules:** `src/utils/claudeThreadRules.ts` holds the unsent rule, the dedupe hash (FNV-1a over the body, so the client can compute it without Node's `crypto`) and `viewThread`. `src/utils/claudeReplyFooter.ts` holds the footer. The server reducer (`thread-status.ts`) imports both.
+- **Footer wording:** the "nothing changed" forms carry a `difit:` prefix (`difit: no file changes since #4`, `difit: no file changes`), so a reply that happens to end with "no file changes" isn't taken for a footer.
+- **Extra modules:** `diff-text.ts` (the `<diff>` excerpt and `get_diff` hunks from a parsed `DiffResponse`), `comments-accessor.ts` (the accessor over `commentSessions`, so `server.ts` only wires), and `test-http.ts` (test-only: raw HTTP with full control over `Host`/`Origin`, plus an SSE client).
+- **Embedded tags:** `sanitize.ts` escapes opening wrapper tags (`<channel`, `<diff`, `<untrusted_code`) as well as closing ones. Meta values are reduced to `[A-Za-z0-9_.,~^@/:+-]`, so a quote in an imported thread id can't break out of a tag attribute.
+- **`takeSnapshot`** returns `{ result, latest, previous, headSha }` and takes `onlyIfEnabled` (used by the prompt snapshot on send). `snapshotInfo(sha)` wasn't needed: `previous` gives the footer's base directly. For an unborn HEAD, the footer's `from HEAD` sha is the empty tree.
+- **Prompt snapshot on send** (open question 5) is implemented in `routes.ts`, labelled `💬 review: N comments`.
+- **Origin check:** `rejectCrossOriginWrites` covers every `POST/PUT/PATCH/DELETE` under `/api/`. Under `pnpm dev` (`NODE_ENV=development`), any loopback origin port passes, because Vite serves the page on 5173 and proxies `/api` (`changeOrigin` rewrites `Host`, but not `Origin`).
+- **Registry cleanup:** a synchronous removal on `process.on('exit')` covers the CLI's `SIGINT` handler (which calls `process.exit`). A `SIGTERM` handler (remove, then exit 143) is added only when no other `SIGTERM` listener exists, so it never changes another component's shutdown. `server.on('close')` runs `claude.stop()`.
+- **`server.ts`** grew by about 30 lines instead of 15: the `getDiff` callback (stdin diff / cache / fresh parse with another context) lives there because it needs the diff cache.
+- **Tests:** `registerClaudeReplies` takes `registry: false` and fixed `tokens` for route tests. happy-dom replaces the global `fetch`, so tests that call `checkHealth` stub it with undici's `fetch` (what the bridge uses on Node).
+
 ## Decisions (made before the spec, 2026-11-28)
 
 1. **Trigger:** no `@claude` mention. You comment freely, then click **Send to Claude (N)**, which sends every thread with an unsent `User` message as one batch event. There's no checklist, since you don't leave notes to yourself in difit.

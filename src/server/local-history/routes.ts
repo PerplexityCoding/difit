@@ -11,7 +11,12 @@
 import type { Express, Response } from 'express';
 
 import type { DiffSelection } from '../../types/diff.js';
-import type { SnapshotInfo, SnapshotResult, TimelineResponse } from '../../types/localHistory.js';
+import type {
+  SnapshotInfo,
+  SnapshotResult,
+  SnapshotTrigger,
+  TimelineResponse,
+} from '../../types/localHistory.js';
 import type { WatchEvent } from '../../types/watch.js';
 import type { CommentPromptDiffContext } from '../../utils/commentFormatting.js';
 import { formatSnapshotPromptNote } from '../../utils/snapshotPromptNote.js';
@@ -48,6 +53,29 @@ export interface LocalHistory {
   invalidateLiveTree(): void;
   /** Prompt context naming the snapshot target of `selection`; undefined otherwise. */
   promptContext(selection: DiffSelection): CommentPromptDiffContext | undefined;
+  /**
+   * difit fork (claude replies): takes a snapshot of the current worktree and
+   * HEAD. Ignores `difit.snapshot.enabled` unless `onlyIfEnabled` is set. Null
+   * when local history is disabled (stdin / `--pr`) or outside a repository.
+   */
+  takeSnapshot(options: TakeSnapshotOptions): Promise<TakeSnapshotOutcome | null>;
+}
+
+interface TakeSnapshotOptions {
+  trigger: SnapshotTrigger;
+  label: string | null;
+  /** Skip with `disabled` unless difit.snapshot.enabled is true (like the hooks). */
+  onlyIfEnabled?: boolean;
+}
+
+export interface TakeSnapshotOutcome {
+  result: SnapshotResult;
+  /** Newest snapshot of the current group after the call. */
+  latest: SnapshotInfo | null;
+  /** For a created snapshot: the one before it in the group (null: the base is HEAD). */
+  previous: SnapshotInfo | null;
+  /** The group's HEAD commit; null when unborn. */
+  headSha: string | null;
 }
 
 const MAX_LABEL_INPUT = 1000;
@@ -226,6 +254,25 @@ export function registerLocalHistory(deps: LocalHistoryDeps): LocalHistory {
         baseMode: selection.baseMode,
         note: formatSnapshotPromptNote(findSnapshot(selection.baseCommitish), target),
       };
+    },
+    async takeSnapshot({ trigger, label, onlyIfEnabled }) {
+      if (!enabled) return null;
+      const ctx = await resolveRepoContext(repositoryPath);
+      if (!ctx) return null;
+      const result = await createSnapshot(ctx, {
+        label: label?.slice(0, MAX_LABEL_INPUT) ?? null,
+        trigger,
+        hookMode: onlyIfEnabled === true,
+        onWarning,
+      });
+      const group = await listSnapshots(ctx, 'current');
+      await refreshKnownSnapshots(ctx);
+      const latest = group.at(-1) ?? null;
+      const previous =
+        result.status === 'created'
+          ? (group.filter((s) => s.seq < result.snapshot.seq).at(-1) ?? null)
+          : null;
+      return { result, latest, previous, headSha: ctx.headSha };
     },
   };
 }

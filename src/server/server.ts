@@ -1,6 +1,7 @@
 import { spawn } from 'child_process';
 import { createHash } from 'crypto';
 import { type Server } from 'http';
+import { type AddressInfo } from 'net';
 import { join, dirname, isAbsolute, resolve, sep } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -26,6 +27,9 @@ import {
 import { getFileExtension } from '../utils/fileUtils.js';
 
 import { FileWatcherService } from './file-watcher.js';
+import { createCommentsAccessor } from './claude-replies/comments-accessor.js';
+import { registerClaudeReplies } from './claude-replies/routes.js';
+import { rejectCrossOriginWrites } from './claude-replies/security.js';
 import { GitDiffParser } from './git-diff.js';
 import { registerLocalHistory } from './local-history/routes.js';
 import { parseUserSettingsPatch, readUserConfig, updateUserClientSettings } from './user-config.js';
@@ -159,6 +163,11 @@ export async function startServer(
     res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
     next();
   });
+
+  // difit fork (claude replies): no /api write from a foreign page (port known after listen).
+  let boundPort = 0;
+  const devMode = process.env.NODE_ENV === 'development';
+  app.use(rejectCrossOriginWrites({ port: () => boundPort, anyLoopbackPort: devMode }));
 
   // difit fork: snapshot timeline routes + live tree for `.` (before the initial diff below).
   const localHistory = registerLocalHistory({
@@ -743,6 +752,27 @@ export async function startServer(
     return true;
   }
 
+  // difit fork (claude replies): /api/claude/* over the comment sessions above.
+  const claude = registerClaudeReplies({
+    app,
+    comments: createCommentsAccessor({
+      sessions: commentSessions,
+      update: updateCommentSession,
+      getDiff: async (selection, contextLines) =>
+        options.stdinDiff
+          ? initialDiffData
+          : contextLines === undefined
+            ? (getCachedDiffResponse(diffDataCache, createDiffCacheKey(selection, false)) ??
+              parser.parseDiff(selection, false, options.contextLines))
+            : parser.parseDiff(selection, false, contextLines),
+    }),
+    localHistory,
+    broadcast: (event) => fileWatcher.broadcast(event),
+    repositoryPath,
+    stdinMode: Boolean(options.stdinDiff),
+    devMode,
+  });
+
   app.post('/api/comments', (req, res) => {
     try {
       const selection = getCommentSelectionFromQuery(req.query as Record<string, unknown>);
@@ -1081,6 +1111,13 @@ export async function startServer(
   }
 
   await localHistory.start();
+  boundPort = port;
+  await claude.start({
+    port,
+    address: (server.address() as AddressInfo).address,
+    host: options.host,
+  });
+  server.on('close', () => void claude.stop());
 
   // Start file watcher
   if (options.diffMode) {

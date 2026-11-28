@@ -35,60 +35,61 @@ Work in a scratch repository **outside the fork** (e.g. `~/tmp/difit-channel-spi
 
 ## Phase 1 — Server core
 
-- [ ] 1. Types and pure logic
-  - [ ] 1.1 Create `src/types/claudeReplies.ts` (all types from design §1), and add `ClaudeChangedWatchEvent` to the `WatchEvent` union in `src/types/watch.ts`
+- [x] 1. Types and pure logic
+  - [x] 1.1 Create `src/types/claudeReplies.ts` (all types from design §1), and add `ClaudeChangedWatchEvent` to the `WatchEvent` union in `src/types/watch.ts`
     - Decide where the two client/server shared modules live (`src/server/claude-replies/` or `src/utils/`), based on how `tsconfig.cli.json` and the Vite build handle the import
+    - Done: `src/utils/claudeThreadRules.ts` (the unsent rule + `viewThread`) and `src/utils/claudeReplyFooter.ts`, next to the existing shared `snapshotPromptNote.ts`
     - Check that `useFileWatch` ignores the unknown event type (the existing test for `timelineChanged` covers the pattern)
     - _Requirements: 6.7, 14.1_
 
-  - [ ] 1.2 Create `thread-status.ts` and `unsentThreads.ts`
+  - [x] 1.2 Create `thread-status.ts` and `unsentThreads.ts`
     - Reducer with `send`, `ack`, `ackTimeout`, `claim`, `reply`, `bridgeGone` and `view`; version bump on change; 90 s stall derived on read; dedupe by last message id + body hash
     - Table tests for every transition (design §2), stall at 89 s vs 91 s, edit after send, late claim, reply then new user message; `unsentThreads` tests for the author rule
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.8, 8.2, 8.5_
 
-  - [ ] 1.3 Create `sanitize.ts` and `event-format.ts`
+  - [x] 1.3 Create `sanitize.ts` and `event-format.ts`
     - Header, location, `<diff>` excerpt, `<untrusted_code>`, conversation with `▶ NEW`, snapshot note, caps (80 lines / 8 KB, 4 KB per message), splitting at 20 with "part k of n", fixed meta set
     - Snapshot tests and injection tests (closing tags, `</channel>`, bidi overrides, control characters), meta key pattern test
     - _Requirements: 1.4, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 9.6_
 
-  - [ ] 1.4 Create `selection-key.ts` (`parseDiffSelectionKey`) and `reply-footer.ts` (format + parse)
+  - [x] 1.4 Create `selection-key.ts` (`parseDiffSelectionKey`) and `reply-footer.ts` (format + parse)
     - Round-trip tests against `getDiffSelectionKey`; footer forms `from #n`, `from HEAD`, `no file changes since #n`, `no file changes`
     - _Requirements: 4.5, 5.4_
 
-- [ ] 2. Security and registry
-  - [ ] 2.1 Create `security.ts`: Host check, browser token, JSON content type, Origin, bridge Bearer token (constant-time), `noCors`, `isLoopbackBind`
+- [x] 2. Security and registry
+  - [x] 2.1 Create `security.ts`: Host check, browser token, JSON content type, Origin, bridge Bearer token (constant-time), `noCors`, `isLoopbackBind`
     - Tests on an ephemeral express app for each rejection case and for the global CORS header being stripped
     - _Requirements: 9.1, 9.2, 9.3, 9.4_
 
-  - [ ] 2.2 Create `registry.ts`: atomic write with 0600 in a 0700 dir, removal by the owning pid only, listing with ownership/mode problems, `isPidAlive`, `checkHealth`
+  - [x] 2.2 Create `registry.ts`: atomic write with 0600 in a 0700 dir, removal by the owning pid only, listing with ownership/mode problems, `isPidAlive`, `checkHealth`
     - Tests with a temp `DIFIT_CONFIG_DIR` (via `getDifitStateDir`): modes, dead pid, foreign pid on removal, a group-readable file reported as a problem
     - _Requirements: 7.1, 7.2, 9.5_
 
-  - [ ] 2.3 Origin check on every existing `/api` write (open question 3, answered yes): `rejectCrossOriginWrites` in `security.ts` (absent or loopback-with-our-port `Origin` passes) and one `app.use` line in `server.ts`
+  - [x] 2.3 Origin check on every existing `/api` write (open question 3, answered yes): `rejectCrossOriginWrites` in `security.ts` (absent or loopback-with-our-port `Origin` passes) and one `app.use` line in `server.ts`
     - Tests: a foreign-origin `text/plain` POST to `/api/comments` → 403; no `Origin` (CLI) and same-origin pass
     - _Requirements: 9.2_
 
-- [ ] 3. Routes
-  - [ ] 3.1 Create `bridge-hub.ts`: clients in connection order, newest active, `active` hand-over events, 15 s pings, dispatch to the active client only, 5 s ack timer, grace period (0 s `mcp`, 10 s `wait`)
+- [x] 3. Routes
+  - [x] 3.1 Create `bridge-hub.ts`: clients in connection order, newest active, `active` hand-over events, 15 s pings, dispatch to the active client only, 5 s ack timer, grace period (0 s `mcp`, 10 s `wait`)
     - Tests with fake SSE responses and fake timers
     - _Requirements: 6.3, 7.5, 7.7, 12.2_
 
-  - [ ] 3.2 Create `routes.ts`: `registerClaudeReplies(deps)` with the browser routes (`session`, `state`, `send`) and `start()` / `stop()` (registry write/remove, feature off on a non-loopback bind, 503 before `start`)
+  - [x] 3.2 Create `routes.ts`: `registerClaudeReplies(deps)` with the browser routes (`session`, `state`, `send`) and `start()` / `stop()` (registry write/remove, feature off on a non-loopback bind, 503 before `start`)
     - `send`: merge the client threads first, select unsent threads, follow-up rules (exactly one thread, must contain a `Claude` message), split, dispatch, mark sent, broadcast `claudeChanged`; 409 without a bridge client
     - Tests on an ephemeral express app with a fake comments accessor
     - _Requirements: 1.2, 1.4, 1.5, 1.6, 2.1, 2.2, 7.1, 7.7, 8.1, 8.2, 9.4_
 
-  - [ ] 3.3 Add the bridge routes: `health`, `bridge/stream`, `ack`, `claim`, `threads/:id/replies`, `threads`, `threads/:id/diff`
+  - [x] 3.3 Add the bridge routes: `health`, `bridge/stream`, `ack`, `claim`, `threads/:id/replies`, `threads`, `threads/:id/diff`
     - Reply: snapshot first (created / unchanged / clean / unavailable / failed), footer, append as `Claude` through the accessor, mark replied; body limits; 404 for a resolved thread
     - Tests: the full send → stream → ack → claim → reply cycle; `/api/comments` and `/api/comment-imports` never dispatch; the reply route never dispatches
     - _Requirements: 4.2, 4.3, 4.4, 4.5, 5.3, 5.4, 5.5, 6.1, 8.3, 9.3_
 
-- [ ] 4. Wiring and local history
-  - [ ] 4.1 Add `'reply'` to `SnapshotTrigger` (`src/types/localHistory.ts`), `TRIGGERS` (`snapshot-store.ts`) and `TRIGGER_NAMES` (`timelineFormat.ts`, "Claude's fix for a review comment"); add `takeSnapshot({ trigger, label })` and `snapshotInfo(sha)` to `registerLocalHistory` (`local-history/routes.ts`)
+- [x] 4. Wiring and local history
+  - [x] 4.1 Add `'reply'` to `SnapshotTrigger` (`src/types/localHistory.ts`), `TRIGGERS` (`snapshot-store.ts`) and `TRIGGER_NAMES` (`timelineFormat.ts`, "Claude's fix for a review comment"); add `takeSnapshot({ trigger, label })` and `snapshotInfo(sha)` to `registerLocalHistory` (`local-history/routes.ts`)
     - Tests: a `reply` snapshot parses back with its trigger; `takeSnapshot` returns `{ result, latest }` and ignores `difit.snapshot.enabled`
     - _Requirements: 5.3, 5.7, 10.1, 10.2_
 
-  - [ ] 4.2 Wire `server.ts` (about 15 lines): the comments accessor (`findThread`, `listThreads`, `appendMessage`, `mergeThreads`, `getDiff`) over `commentSessions`, `getOrCreateCommentSession`, `updateCommentSession` and the diff cache; `registerClaudeReplies(...)` next to `registerLocalHistory`; `await claude.start({ port, address, host })` after listen
+  - [x] 4.2 Wire `server.ts` (about 15 lines): the comments accessor (`findThread`, `listThreads`, `appendMessage`, `mergeThreads`, `getDiff`) over `commentSessions`, `getOrCreateCommentSession`, `updateCommentSession` and the diff cache; `registerClaudeReplies(...)` next to `registerLocalHistory`; `await claude.start({ port, address, host })` after listen
     - Smoke test (`src/server/claude-replies/server-smoke.test.ts`): start the real server on a temp repo, read the registry file, open the bridge stream, send with the browser token, reply with `snapshot: true`, check the `Claude` message, the footer and the registry removal on stop; stdin mode → `snapshot_status: unavailable`
     - _Requirements: 5.3, 5.5, 7.1, 13.2, 13.4, 14.2_
 

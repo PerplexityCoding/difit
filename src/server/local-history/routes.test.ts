@@ -184,6 +184,67 @@ describe('registerLocalHistory', () => {
     });
   });
 
+  describe('takeSnapshot (difit fork: claude replies)', () => {
+    beforeEach(async () => {
+      await listen();
+    });
+
+    it('creates a reply snapshot that parses back with its trigger, and reports the base', async () => {
+      await repo.writeFiles({ 'a.txt': '1' });
+      const first = await localHistory.takeSnapshot({ trigger: 'reply', label: '💬 rename it' });
+      expect(first).toMatchObject({
+        result: {
+          status: 'created',
+          snapshot: { seq: 1, trigger: 'reply', label: '💬 rename it' },
+        },
+        previous: null,
+        headSha: await repo.headSha(),
+      });
+      expect(first?.latest?.seq).toBe(1);
+
+      await repo.writeFiles({ 'a.txt': '2' });
+      const second = await localHistory.takeSnapshot({ trigger: 'reply', label: 'next' });
+      expect(second?.previous?.seq).toBe(1);
+      expect(second?.latest?.seq).toBe(2);
+
+      const listed = await listSnapshots(await ctx(), 'worktree');
+      expect(listed.map((s) => s.trigger)).toEqual(['reply', 'reply']);
+    });
+
+    it('reports unchanged with the latest snapshot, and clean with none', async () => {
+      expect((await localHistory.takeSnapshot({ trigger: 'reply', label: null }))?.result).toEqual({
+        status: 'skipped',
+        reason: 'clean',
+      });
+      await repo.writeFiles({ 'a.txt': '1' });
+      await localHistory.takeSnapshot({ trigger: 'reply', label: null });
+      const again = await localHistory.takeSnapshot({ trigger: 'reply', label: null });
+      expect(again?.result).toMatchObject({ status: 'skipped', reason: 'unchanged' });
+      expect(again?.latest?.seq).toBe(1);
+    });
+
+    it('ignores difit.snapshot.enabled unless onlyIfEnabled is set', async () => {
+      await repo.writeFiles({ 'a.txt': '1' });
+      const gated = await localHistory.takeSnapshot({
+        trigger: 'prompt',
+        label: null,
+        onlyIfEnabled: true,
+      });
+      expect(gated?.result).toEqual({ status: 'skipped', reason: 'disabled' });
+      expect(
+        (await localHistory.takeSnapshot({ trigger: 'reply', label: null }))?.result.status,
+      ).toBe('created');
+      await repo.git('config', 'difit.snapshot.enabled', 'true');
+      await repo.writeFiles({ 'a.txt': '2' });
+      const allowed = await localHistory.takeSnapshot({
+        trigger: 'prompt',
+        label: null,
+        onlyIfEnabled: true,
+      });
+      expect(allowed?.result.status).toBe('created');
+    });
+  });
+
   describe('disabled (stdin mode)', () => {
     beforeEach(async () => {
       await listen(false);
@@ -198,6 +259,7 @@ describe('registerLocalHistory', () => {
         (await fetch(`${base}/api/snapshots/groups/${head}`, { method: 'DELETE' })).status,
       ).toBe(400);
       await localHistory.start();
+      expect(await localHistory.takeSnapshot({ trigger: 'reply', label: null })).toBeNull();
       expect(setLiveTreeResolver).not.toHaveBeenCalled();
       expect(await listSnapshots(await ctx(), 'worktree')).toEqual([]);
 
