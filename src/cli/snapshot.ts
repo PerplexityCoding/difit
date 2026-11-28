@@ -13,6 +13,8 @@ import {
 } from '../server/local-history/snapshot-store.js';
 import type { SnapshotInfo, SnapshotResult, SnapshotSkipReason } from '../types/localHistory.js';
 
+import { getDifitStateDir, readStdin } from './hook-input.js';
+import { runSnapshotHook } from './snapshot-hook.js';
 import { promptUser } from './utils.js';
 
 export interface SnapshotCommandDeps {
@@ -22,6 +24,10 @@ export interface SnapshotCommandDeps {
   confirm?: (message: string) => Promise<boolean>;
   /** Whether a prompt can be answered (default: stdin is a TTY). */
   isInteractive?: () => boolean;
+  /** Hook payload source for `--hook` (default: stdin). */
+  readStdin?: () => Promise<string>;
+  /** Hook log and label state directory (default: `getDifitStateDir()`). */
+  stateDir?: () => string;
 }
 
 const EXCLUDE_HINT = '   Add them to .gitignore or difit.snapshot.exclude.';
@@ -163,8 +169,18 @@ export function createSnapshotCommand(deps: SnapshotCommandDeps = {}): Command {
     .option('--label <text>', 'label shown next to the snapshot')
     .option('--json', 'print the result as JSON')
     .option('-q, --quiet', 'print nothing unless there is an error')
+    .option('--hook', 'run as a Claude Code hook: read the hook JSON on stdin, print nothing')
     .action(
-      run(async (opts: { label?: string; json?: boolean; quiet?: boolean }) => {
+      run(async (opts: { label?: string; json?: boolean; quiet?: boolean; hook?: boolean }) => {
+        if (opts.hook) {
+          // Never throws and never prints (see snapshot-hook.ts).
+          await runSnapshotHook({
+            readStdin: deps.readStdin ?? (() => readStdin()),
+            fallbackCwd: cwd,
+            stateDir: (deps.stateDir ?? getDifitStateDir)(),
+          });
+          return;
+        }
         const ctx = await requireRepo(cwd());
         const config = await readSnapshotConfig(ctx, { onWarning: warn });
         const result = await createSnapshot(ctx, {

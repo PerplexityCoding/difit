@@ -78,13 +78,13 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
 ## Phase 2 — Claude Code hooks
 
 - [ ] 6. Hook mode
-  - [ ] 6.1 Create `src/cli/hook-input.ts`
+  - [x] 6.1 Create `src/cli/hook-input.ts`
     - Parse the hook stdin JSON (`hook_event_name`, `session_id`, `cwd`, `prompt`) and map the event to a trigger (`UserPromptSubmit` → `prompt`, `Stop` → `stop`, otherwise `cli`); tolerate a missing or invalid payload
     - Label state file `~/.difit/state/labels.json` (honour `DIFIT_CONFIG_DIR`, at most 50 sessions); label = first prompt line, ≤ 80 characters, control characters stripped
     - Unit tests
     - _Requirements: 4.4, 4.5_
 
-  - [ ] 6.2 Add the `--hook` flag to `difit snapshot`
+  - [x] 6.2 Add the `--hook` flag to `difit snapshot`
     - Resolve the repo from the payload `cwd`; nothing on stdout; always exit 0; append one line to `~/.difit/state/snapshot.log` (cap at 1 MB, keep the last 500 lines); no-op outside a repo or when disabled
     - Tests: `UserPromptSubmit` then `Stop` → two snapshots with the inherited label, empty stdout, exit 0 outside a repo and on a forced git error
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.6, 4.7_

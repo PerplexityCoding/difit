@@ -291,4 +291,113 @@ describe('difit snapshot', () => {
       }
     });
   });
+
+  describe('--hook', () => {
+    let stateDir: string;
+
+    const payload = (event: string, extra: Record<string, string> = {}) =>
+      JSON.stringify({ hook_event_name: event, session_id: 'session-1', cwd: repo.dir, ...extra });
+    const runHook = (input: string, dir = repo.dir) =>
+      runCli(dir, ['--hook'], { readStdin: async () => input, stateDir: () => stateDir });
+    const readLog = async () =>
+      (await fs.readFile(join(stateDir, 'snapshot.log'), 'utf8')).trimEnd().split('\n');
+
+    beforeEach(async () => {
+      stateDir = join(await fs.mkdtemp(join(tmpdir(), 'difit-hook-cli-')), 'state');
+      await repo.git('config', 'difit.snapshot.enabled', 'true');
+    });
+
+    afterEach(async () => {
+      await fs.rm(join(stateDir, '..'), { recursive: true, force: true });
+    });
+
+    it('takes a prompt then a stop snapshot that inherits the prompt label', async () => {
+      await repo.writeFiles({ 'manual.txt': 'edited by hand' });
+      const first = await runHook(
+        payload('UserPromptSubmit', { prompt: 'add login form\nwith validation' }),
+      );
+      await repo.writeFiles({ 'login.ts': 'export {}' });
+      const second = await runHook(payload('Stop'));
+
+      for (const run of [first, second]) {
+        expect(run).toEqual({ stdout: '', stderr: '', exitCode: undefined });
+      }
+      const snapshots = await listSnapshots(await ctx(), 'current');
+      expect(snapshots.map((s) => [s.seq, s.trigger, s.label, s.sessionId])).toEqual([
+        [1, 'prompt', 'add login form', 'session-1'],
+        [2, 'stop', 'add login form', 'session-1'],
+      ]);
+      const log = await readLog();
+      expect(log).toHaveLength(2);
+      expect(log[0]).toMatch(
+        new RegExp(
+          `^\\S+Z UserPromptSubmit session=session-1 ${repo.dir} created #1 [0-9a-f]{7} — add login form \\(\\d+ ms\\)$`,
+        ),
+      );
+      expect(log[1]).toContain(' Stop session=session-1 ');
+    });
+
+    it('keeps the label when the prompt snapshot is skipped as clean', async () => {
+      await runHook(payload('UserPromptSubmit', { prompt: 'write tests' }));
+      await repo.writeFiles({ 'a.test.ts': 'test' });
+      await runHook(payload('Stop'));
+      const snapshots = await listSnapshots(await ctx(), 'current');
+      expect(snapshots.map((s) => [s.seq, s.trigger, s.label])).toEqual([
+        [1, 'stop', 'write tests'],
+      ]);
+      expect((await readLog())[0]).toContain(' skipped clean ');
+    });
+
+    it('does nothing where automatic snapshots are not enabled', async () => {
+      await repo.git('config', '--unset', 'difit.snapshot.enabled');
+      await repo.writeFiles({ 'a.txt': '1' });
+      const run = await runHook(payload('UserPromptSubmit', { prompt: 'hello' }));
+      expect(run).toEqual({ stdout: '', stderr: '', exitCode: undefined });
+      expect(await listSnapshots(await ctx(), 'current')).toHaveLength(0);
+      expect((await readLog())[0]).toContain(' skipped disabled ');
+      // Disabled repos don't touch the label state.
+      expect(await fs.readdir(stateDir)).toEqual(['snapshot.log']);
+    });
+
+    it('resolves the repository from the payload cwd, not the process cwd', async () => {
+      await repo.writeFiles({ 'sub/a.txt': '1' });
+      const elsewhere = await fs.mkdtemp(join(tmpdir(), 'difit-hook-elsewhere-'));
+      try {
+        const input = JSON.stringify({ hook_event_name: 'Stop', cwd: join(repo.dir, 'sub') });
+        const run = await runHook(input, elsewhere);
+        expect(run.exitCode).toBeUndefined();
+        expect(await listSnapshots(await ctx(), 'current')).toHaveLength(1);
+      } finally {
+        await fs.rm(elsewhere, { recursive: true, force: true });
+      }
+    });
+
+    it('exits 0 silently outside a repository and with an invalid payload', async () => {
+      const dir = await fs.realpath(await fs.mkdtemp(join(tmpdir(), 'difit-hook-not-repo-')));
+      const savedCeiling = process.env.GIT_CEILING_DIRECTORIES;
+      process.env.GIT_CEILING_DIRECTORIES = dirname(dir);
+      try {
+        const outside = await runHook(JSON.stringify({ hook_event_name: 'Stop', cwd: dir }));
+        const invalid = await runHook('{not json', dir);
+        for (const run of [outside, invalid]) {
+          expect(run).toEqual({ stdout: '', stderr: '', exitCode: undefined });
+        }
+        const log = await readLog();
+        expect(log[0]).toContain(` Stop session=- ${dir} skipped not-a-repo `);
+        expect(log[1]).toContain(` - session=- ${dir} skipped not-a-repo `);
+      } finally {
+        if (savedCeiling === undefined) delete process.env.GIT_CEILING_DIRECTORIES;
+        else process.env.GIT_CEILING_DIRECTORIES = savedCeiling;
+        await fs.rm(dir, { recursive: true, force: true });
+      }
+    });
+
+    it('exits 0 silently and logs the error when git fails', async () => {
+      await repo.writeFiles({ 'a.txt': '1' });
+      await fs.writeFile(join(repo.dir, '.git', 'index'), 'corrupt index');
+      const run = await runHook(payload('Stop'));
+      expect(run).toEqual({ stdout: '', stderr: '', exitCode: undefined });
+      expect((await readLog())[0]).toMatch(/ Stop session=session-1 .* error: .*index/);
+    });
+  });
 });
