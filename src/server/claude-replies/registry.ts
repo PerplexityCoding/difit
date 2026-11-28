@@ -179,7 +179,7 @@ function hostForAddress(address: string): string {
   return address.includes(':') ? `[${address}]` : address;
 }
 
-function entryBaseUrl(entry: Pick<RegistryEntry, 'address' | 'port'>): string {
+export function entryBaseUrl(entry: Pick<RegistryEntry, 'address' | 'port'>): string {
   return `http://${hostForAddress(entry.address)}:${entry.port}`;
 }
 

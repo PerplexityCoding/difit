@@ -95,29 +95,33 @@ Work in a scratch repository **outside the fork** (e.g. `~/tmp/difit-channel-spi
 
 ## Phase 2 — Bridge (`difit mcp`)
 
-- [ ] 5. Dependency and discovery
-  - [ ] 5.1 Add `@modelcontextprotocol/sdk` to `package.json` at the exact version validated in the spike (no caret); check that `pnpm knip` is happy and that `dist/` runs with it
+- [x] 5. Dependency and discovery
+  - [x] 5.1 Add `@modelcontextprotocol/sdk` to `package.json` at the exact version validated in the spike (no caret); check that `pnpm knip` is happy and that `dist/` runs with it
+    - Done: `pnpm add -w -E` (the root is a workspace); knip is clean and `dist/cli/index.js mcp` runs
     - _Requirements: 4.1, 14.4_
 
-  - [ ] 5.2 Create `src/cli/mcp/discovery.ts` and `sse-parser.ts`
+  - [x] 5.2 Create `src/cli/mcp/discovery.ts` and `sse-parser.ts`
     - Repo root from `--repo` or `git rev-parse --show-toplevel` (realpath); registry listing with the ownership/mode filter; liveness; `fs.watch` + 2 s poll; `--port` pinning
     - Tests with a temp registry: a server that appears later, a stale entry, a foreign repo, a bad file mode; SSE parser tests
     - _Requirements: 7.2, 7.3, 7.4, 9.5_
 
-- [ ] 6. Links, tools and the command
-  - [ ] 6.1 Create `server-link.ts`: SSE over `fetch` with the bridge headers, backoff 0.5 → 5 s, 401 closes the link, REST helpers with timeouts, ack after the notification
+- [x] 6. Links, tools and the command
+  - [x] 6.1 Create `server-link.ts`: SSE over `fetch` with the bridge headers, backoff 0.5 → 5 s, 401 closes the link, REST helpers with timeouts, ack after the notification
     - Tests: reconnect after the server ends the stream (fake timers), two servers at once, 401
+    - Done with an injected short backoff (`backoffMs: [10, 20]`) on real timers instead of fake timers, against a fake difit server; also a 45 s idle timeout (no pings → reconnect)
     - _Requirements: 7.4, 7.5_
 
-  - [ ] 6.2 Create `tools.ts`, `instructions.ts` and `bridge.ts`
+  - [x] 6.2 Create `tools.ts`, `instructions.ts` and `bridge.ts`
     - Low-level `Server` with `experimental['claude/channel']` + `tools` (no permission capability), JSON-schema tools `claim`, `reply`, `get_comments`, `get_diff`, the `threadId → link` map with a refresh on miss, `isError` results; stderr + `mcp.log` logging only; exit 0 when stdin closes
     - Tests with the SDK's `InMemoryTransport` against an ephemeral server running the Phase 1 routes: capabilities, a `channel` SSE event becoming a notification with the same meta, each tool's success and error path; an instructions drift test
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 5.1, 5.2, 5.8_
 
-  - [ ] 6.3 Create `src/cli/mcp/index.ts` (`difit mcp [--repo] [--port]`) and add `.addCommand(createMcpCommand())` to `src/cli/index.ts`; test in `index.test.ts` that `difit mcp --help` lists the command and that stdout stays clean on startup
+  - [x] 6.3 Create `src/cli/mcp/index.ts` (`difit mcp [--repo] [--port]`) and add `.addCommand(createMcpCommand())` to `src/cli/index.ts`; test in `index.test.ts` that `difit mcp --help` lists the command and that stdout stays clean on startup
+    - Done: the test lives in `src/cli/mcp/index.test.ts` (the root `index.test.ts` never imports `index.ts`); it drives `runMcpBridge` over `PassThrough` streams
     - _Requirements: 7.3, 14.2_
 
-  - [ ] 6.4 Both hook branches (spike adjustment 1): the `💬 review: N comments` label rule for prompts starting with `<channel source="difit"` (`hook-input.ts`), and the deduplicated `prompt` snapshot on send when `difit.snapshot.enabled` is set (`routes.ts`), with tests
+  - [x] 6.4 Both hook branches (spike adjustment 1): the `💬 review: N comments` label rule for prompts starting with `<channel source="difit"` (`hook-input.ts`), and the deduplicated `prompt` snapshot on send when `difit.snapshot.enabled` is set (`routes.ts`), with tests
+    - Done: the label rule sums `count` over every difit channel tag (events grouped on one turn); the snapshot on send was already built in Phase 1
     - _Requirements: 10.3, 10.4, 10.5_
 
 ## Phase 3 — Web UI

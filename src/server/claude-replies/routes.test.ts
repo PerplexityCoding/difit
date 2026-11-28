@@ -15,14 +15,18 @@ import type {
 import type { DiffCommentThread, DiffResponse, DiffSelection } from '../../types/diff.js';
 import type { SnapshotInfo } from '../../types/localHistory.js';
 import type { WatchEvent } from '../../types/watch.js';
-import { mergeCommentThreads } from '../../utils/commentImports.js';
-import { getDiffSelectionKey } from '../../utils/diffSelection.js';
 import type { TakeSnapshotOutcome } from '../local-history/routes.js';
 
 import { checkHealth } from './registry.js';
 import { registerClaudeReplies, type ClaudeReplies } from './routes.js';
-import { parseDiffSelectionKey } from './selection-key.js';
-import { closeServer, listenEphemeral, openSse, rawRequest, type SseClient } from './test-http.js';
+import {
+  closeServer,
+  createFakeComments,
+  listenEphemeral,
+  openSse,
+  rawRequest,
+  type SseClient,
+} from './test-http.js';
 
 const SELECTION: DiffSelection = { baseCommitish: 'a1b2c3d', targetCommitish: '.' };
 
@@ -88,42 +92,6 @@ function snapshotInfo(seq: number, sha: string): SnapshotInfo {
   };
 }
 
-function createFakeComments() {
-  const sessions = new Map<string, DiffCommentThread[]>();
-  const all = () =>
-    [...sessions.entries()].flatMap(([key, threads]) => {
-      const selection = parseDiffSelectionKey(key);
-      return selection ? threads.map((t) => ({ selection, thread: t })) : [];
-    });
-  return {
-    sessions,
-    accessor: {
-      findThread: (id: string) => all().find((e) => e.thread.id === id) ?? null,
-      listThreads: all,
-      appendMessage(id: string, message: DiffCommentThread['messages'][number]) {
-        for (const [key, threads] of sessions) {
-          const index = threads.findIndex((t) => t.id === id);
-          const target = threads[index];
-          if (target) {
-            const next = [...threads];
-            next[index] = { ...target, messages: [...target.messages, message] };
-            sessions.set(key, next);
-            return true;
-          }
-        }
-        return false;
-      },
-      mergeThreads(selection: DiffSelection, threads: DiffCommentThread[]) {
-        const key = getDiffSelectionKey(selection);
-        const merged = mergeCommentThreads(sessions.get(key) ?? [], threads).threads;
-        sessions.set(key, merged);
-        return merged;
-      },
-      getDiff: vi.fn(async () => DIFF),
-    },
-  };
-}
-
 describe('registerClaudeReplies', () => {
   let server: Server | undefined;
   let port = 0;
@@ -139,7 +107,7 @@ describe('registerClaudeReplies', () => {
   const setup = async (opts: { stdinMode?: boolean; host?: string; start?: boolean } = {}) => {
     const app = express();
     app.use(express.json());
-    comments = createFakeComments();
+    comments = createFakeComments(DIFF);
     broadcasts = [];
     takeSnapshot = vi.fn(async () => null);
     claude = registerClaudeReplies({

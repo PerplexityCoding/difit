@@ -781,6 +781,16 @@ Where the code departs from or adds to the sections above:
 - **`server.ts`** grew by about 30 lines instead of 15: the `getDiff` callback (stdin diff / cache / fresh parse with another context) lives there because it needs the diff cache.
 - **Tests:** `registerClaudeReplies` takes `registry: false` and fixed `tokens` for route tests. happy-dom replaces the global `fetch`, so tests that call `checkHealth` stub it with undici's `fetch` (what the bridge uses on Node).
 
+## Implementation Notes (Phase 2, 2026-11-29)
+
+- **Modules:** `src/cli/mcp/` holds `sse-parser.ts`, `discovery.ts`, `server-link.ts`, `tools.ts`, `instructions.ts`, `bridge.ts` and `index.ts`, as planned. `install.ts` and the `status` subcommand are Phase 4.
+- **Discovery** runs only after the client's `initialized`, so the pill shows connected only once Claude Code is really there. Entries are keyed by `port:pid:startedAt` (a restart on the same port is a new entry). Only new entries get a health check (3 s timeout: a cold bridge plus a server busy with its first diff exceeded 1 s once); known ones are re-checked by pid on every 2 s poll. A link that gets a 401 is marked dead and ignored until its file changes. Each registry problem is logged once per file.
+- **Server link:** besides the 0.5 → 5 s backoff, a stream with no data for 45 s (three missed pings) is aborted and reconnected. Channel events are handed on one at a time, in stream order; a failed notification skips the ack, so the server's 5 s ack timer marks the threads `disconnected`.
+- **Tools:** `get_diff` wraps the hunks in `<diff>` and escapes wrapper tags with the same `sanitizeEmbedded` as the events; `get_comments` shows messages on one line (`⏎` for line breaks), authors sanitised. With no server, `get_comments` answers in plain text and the other tools return `isError`.
+- **Process:** exit 0 on stdin `end`/`close`, `SIGTERM`, `SIGINT`, `SIGHUP` or a stdout error; uncaught errors are logged and the process stays up. Logs go to stderr and `~/.difit/state/mcp.log` (through `appendHookLog`).
+- **Typing:** `notifications/claude/channel` isn't in the SDK's notification union, so the `Server` is typed with an extra `ChannelNotification` member instead of a cast.
+- **Verified by hand** (2026-11-29, `dist/`, a real `difit .` and a real `difit mcp` process driven over stdio, no Claude Code): stdout empty before `initialize`; negotiated `2025-11-25`; pill label `… · <session id>`; send → `notifications/claude/channel` with the fixed meta; claim → reply with `snapshot: true` created snapshot #1 with the footer; `get_comments` and `get_diff` correct; after a difit restart on another port the bridge reconnected in about 0.4 s; stdin close and `SIGTERM` exit 0. The run inside Claude Code with the dev flag stays with task 0.4 / 12.2.
+
 ## Decisions (made before the spec, 2026-11-28)
 
 1. **Trigger:** no `@claude` mention. You comment freely, then click **Send to Claude (N)**, which sends every thread with an unsent `User` message as one batch event. There's no checklist, since you don't leave notes to yourself in difit.

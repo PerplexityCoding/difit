@@ -6,6 +6,13 @@ import { request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import type { Express } from 'express';
+import { vi } from 'vitest';
+
+import type { DiffCommentThread, DiffResponse, DiffSelection } from '../../types/diff.js';
+import { mergeCommentThreads } from '../../utils/commentImports.js';
+import { getDiffSelectionKey } from '../../utils/diffSelection.js';
+
+import { parseDiffSelectionKey } from './selection-key.js';
 
 export interface RawResponse {
   status: number;
@@ -136,4 +143,41 @@ export function openSse(opts: {
     });
     req.end();
   });
+}
+
+/** An in-memory `ClaudeCommentsAccessor`: comment sessions keyed like `server.ts`. */
+export function createFakeComments(diff: DiffResponse) {
+  const sessions = new Map<string, DiffCommentThread[]>();
+  const all = () =>
+    [...sessions.entries()].flatMap(([key, threads]) => {
+      const selection = parseDiffSelectionKey(key);
+      return selection ? threads.map((t) => ({ selection, thread: t })) : [];
+    });
+  return {
+    sessions,
+    accessor: {
+      findThread: (id: string) => all().find((e) => e.thread.id === id) ?? null,
+      listThreads: all,
+      appendMessage(id: string, message: DiffCommentThread['messages'][number]) {
+        for (const [key, threads] of sessions) {
+          const index = threads.findIndex((t) => t.id === id);
+          const target = threads[index];
+          if (target) {
+            const next = [...threads];
+            next[index] = { ...target, messages: [...target.messages, message] };
+            sessions.set(key, next);
+            return true;
+          }
+        }
+        return false;
+      },
+      mergeThreads(selection: DiffSelection, threads: DiffCommentThread[]) {
+        const key = getDiffSelectionKey(selection);
+        const merged = mergeCommentThreads(sessions.get(key) ?? [], threads).threads;
+        sessions.set(key, merged);
+        return merged;
+      },
+      getDiff: vi.fn(() => Promise.resolve(diff)),
+    },
+  };
 }

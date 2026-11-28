@@ -20,6 +20,7 @@ import {
   readStdin,
 } from './utils.js';
 import { createCommentCommand } from './comment.js';
+import { createMcpCommand } from './mcp/index.js';
 import { getPrPatch, getPrCommentImports } from './github.js';
 import { createSnapshotCommand } from './snapshot.js';
 import { shouldHandleUntrackedFiles } from './untracked-prompt.js';
@@ -103,6 +104,7 @@ program
   .enablePositionalOptions()
   .addCommand(createCommentCommand())
   .addCommand(createSnapshotCommand())
+  .addCommand(createMcpCommand())
   .argument(
     '[commit-ish]',
     'Git commit, tag, branch, HEAD~n reference, or "working"/"staged"/"."',

@@ -55,9 +55,23 @@ export function triggerForEvent(event: string | null): SnapshotTrigger {
   return 'cli';
 }
 
+// difit fork (claude replies): a turn started by a difit channel event (R10.4).
+const DIFIT_CHANNEL_START = /^\s*<channel\s+source="difit"[\s>]/;
+const DIFIT_CHANNEL_TAG = /<channel\s+source="difit"[^>]*>/g;
+
+/** `💬 review: N comments` for a prompt made of difit channel events, summing their `count`. */
+function channelPromptLabel(prompt: string | null): string | null {
+  if (!prompt || !DIFIT_CHANNEL_START.test(prompt)) return null;
+  let count = 0;
+  for (const [tag] of prompt.matchAll(DIFIT_CHANNEL_TAG)) {
+    count += Number(/\scount="(\d{1,4})"/.exec(tag)?.[1] ?? 0);
+  }
+  return count > 0 ? `💬 review: ${count} comment${count === 1 ? '' : 's'}` : '💬 review';
+}
+
 /** First prompt line, control characters stripped, at most 80 characters. */
 export function labelFromPrompt(prompt: string | null): string | null {
-  return sanitizeLabel(prompt);
+  return channelPromptLabel(prompt) ?? sanitizeLabel(prompt);
 }
 
 /** `$DIFIT_CONFIG_DIR/state`, or `~/.difit/state`. Outside every repo, so no watcher sees it. */
