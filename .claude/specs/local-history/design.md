@@ -300,6 +300,14 @@ Automatic snapshots are **opt-in per repository**: run `difit snapshot enable` o
 
 `difit` on `PATH` must be **the fork**, not the npm release: run `pnpm build && pnpm link --global` in the fork, or use `node /home/yves/tools/difit/dist/cli/index.js snapshot --hook` as the command.
 
+**Verified 2026-11-28 (task 6.3)** with real `claude -p` turns (Claude Code, Haiku) in two scratch repos, using the hook block above with the absolute `node …/dist/cli/index.js` command (no `difit` on `PATH`, no global link):
+
+- Enabled repo, turn 1 "create hello.txt", a manual edit (`notes.txt`), turn 2 "append bye", turn 3 a read-only question. `difit snapshot list` gave `#1 stop`, `#2 prompt`, `#3 stop`. `#1→#2` changed only `notes.txt` (the manual edit) and `#2→#3` only `hello.txt`. Turn 1's prompt snapshot was skipped as `clean`, and both turn 3 hooks as `unchanged (#3)`. `git status` was unchanged (the files stayed untracked, the index untouched, no stash).
+- Non-enabled repo: both hooks logged `skipped disabled`, no refs were created, and no label was written for that session.
+- The payload fields (`hook_event_name`, `session_id`, `cwd`, `prompt`) are as assumed. `--resume` keeps the `session_id`, so `Stop` inherits the label.
+- Each hook run took 12–66 ms, so the 15 s `timeout` leaves plenty of margin. No defaults changed.
+- **Open point (labels):** following R4.5, the `prompt` snapshot carries the label of the prompt being submitted. Its content, though, is the manual edit made *before* that prompt. So `#2` above reads "Append a second line 'bye'…", while its diff is `notes.txt`. Decision 8 expects such points to read "(your edits)". To be settled before 14.1.
+
 ### 5. Server Routes (`src/server/local-history/routes.ts`)
 
 ```typescript

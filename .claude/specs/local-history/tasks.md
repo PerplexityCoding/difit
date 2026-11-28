@@ -77,7 +77,7 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
 
 ## Phase 2 — Claude Code hooks
 
-- [ ] 6. Hook mode
+- [x] 6. Hook mode
   - [x] 6.1 Create `src/cli/hook-input.ts`
     - Parse the hook stdin JSON (`hook_event_name`, `session_id`, `cwd`, `prompt`) and map the event to a trigger (`UserPromptSubmit` → `prompt`, `Stop` → `stop`, otherwise `cli`); tolerate a missing or invalid payload
     - Label state file `~/.difit/state/labels.json` (honour `DIFIT_CONFIG_DIR`, at most 50 sessions); label = first prompt line, ≤ 80 characters, control characters stripped
@@ -89,7 +89,7 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
     - Tests: `UserPromptSubmit` then `Stop` → two snapshots with the inherited label, empty stdout, exit 0 outside a repo and on a forced git error
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.6, 4.7_
 
-  - [ ] 6.3 Hook setup and manual verification
+  - [x] 6.3 Hook setup and manual verification
     - `pnpm build && pnpm link --global` (or the absolute `node …/dist/cli/index.js` path); run `difit snapshot enable` in the target project; add the hook block from the design to that project's `.claude/settings.local.json`
     - Check that a second, non-enabled repo gets no automatic snapshots
     - Run 3 Claude turns with one manual edit in between, then `difit snapshot list` and `git log --oneline refs/difit/wip/…` and check the result is #1 stop, #2 prompt, #3 stop
