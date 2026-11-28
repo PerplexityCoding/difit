@@ -2,6 +2,7 @@ import type { SnapshotInfo, SnapshotResult, SnapshotTrigger } from '../../types/
 
 import { readSnapshotConfig, type SnapshotConfig } from './config.js';
 import { GitError, runGit } from './git-exec.js';
+import { applyPrune, deleteSnapshotRefs, listLiveWorktreeIds, planPrune } from './prune.js';
 import type { RepoContext } from './repo-context.js';
 import { buildWorkingTree, TooManyUntrackedError } from './working-tree.js';
 
@@ -309,8 +310,58 @@ export async function createSnapshot(
       createdAt: new Date(seconds * 1000).toISOString(),
       skippedFiles: skippedPaths.length,
     };
-    return { status: 'created', snapshot, pruned: 0, skippedPaths };
+    let pruned = 0;
+    try {
+      pruned = await pruneSnapshots(ctx, config, { onWarning: options.onWarning });
+    } catch (error) {
+      // The snapshot exists; a failed prune is retried by the next one.
+      (options.onWarning ?? ((m: string) => console.warn(m)))(
+        `difit: snapshot prune failed (${error instanceof Error ? error.message : String(error)})`,
+      );
+    }
+    return { status: 'created', snapshot, pruned, skippedPaths };
   }
 
   return { status: 'skipped', reason: 'conflict' };
+}
+
+// ---------------------------------------------------------------------------
+// Retention and cleanup
+
+/** Applies the retention policy (see `planPrune`) in one atomic transaction. */
+export async function pruneSnapshots(
+  ctx: RepoContext,
+  config: SnapshotConfig,
+  options: { now?: number; onWarning?: (message: string) => void } = {},
+): Promise<number> {
+  if (ctx.operationInProgress) return 0;
+  const [snapshots, liveWorktreeIds] = await Promise.all([
+    listSnapshots(ctx, 'all'),
+    listLiveWorktreeIds(ctx),
+  ]);
+  const plan = planPrune({
+    snapshots,
+    currentWorktreeId: ctx.worktreeId,
+    currentHead: ctx.headSha,
+    liveWorktreeIds,
+    operationInProgress: ctx.operationInProgress,
+    now: options.now ?? Date.now(),
+    config,
+  });
+  return applyPrune(ctx, plan, { onWarning: options.onWarning });
+}
+
+/** `worktree`: every group of this worktree; `stale`: all but the current group; or one group. */
+export type ClearScope = 'worktree' | 'stale' | { headSha: string | null };
+
+async function snapshotsToClear(ctx: RepoContext, scope: ClearScope): Promise<SnapshotInfo[]> {
+  const snapshots = await listSnapshots(ctx, 'worktree');
+  if (scope === 'worktree') return snapshots;
+  if (scope === 'stale') return snapshots.filter((s) => s.baseHeadSha !== ctx.headSha);
+  return snapshots.filter((s) => s.baseHeadSha === scope.headSha);
+}
+
+/** Deletes the selected snapshot refs at once. Throws if a ref changed meanwhile. */
+export async function clearSnapshots(ctx: RepoContext, scope: ClearScope): Promise<number> {
+  return deleteSnapshotRefs(ctx, await snapshotsToClear(ctx, scope));
 }

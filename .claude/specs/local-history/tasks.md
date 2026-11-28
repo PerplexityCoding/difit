@@ -52,13 +52,13 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
     - Tests: create and dedupe, unborn (no parent), detached, `commit.gpgSign=true` + `gpg.program=false`, no user identity / `user.useConfigOnly`, 2 parallel calls giving one `created` and one `unchanged` with no lost ref, seq never reused
     - _Requirements: 1.4, 1.5, 2.1, 2.3, 2.4, 2.5, 7.1, 7.2, 7.3, 7.6_
 
-- [ ] 4. Retention
-  - [ ] 4.1 Create `prune.ts`: `planPrune()` as a pure function
+- [x] 4. Retention
+  - [x] 4.1 Create `prune.ts`: `planPrune()` as a pure function
     - Rules in this order: orphan worktrees, per-head cap, stale TTL, stale-group cap (including `0`); skip everything during an in-progress operation; never touch other live worktrees
     - Table-driven unit tests for each rule and for combinations
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5_
 
-  - [ ] 4.2 Create `applyPrune()` and hook it into `createSnapshot()`
+  - [x] 4.2 Create `applyPrune()` and hook it into `createSnapshot()`
     - One `update-ref --stdin` transaction with verified old values; on a verification failure, skip and log
     - Tests: atomicity (one bad old value means nothing is deleted), HEAD moved → stale group kept, then pruned with `maxStaleGroups=0`; a removed worktree's refs are pruned as orphans
     - _Requirements: 5.3, 5.4, 5.6, 7.4, 7.5_
