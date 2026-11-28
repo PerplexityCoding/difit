@@ -287,6 +287,41 @@ Explain why this was removed.`);
   });
 
   describe('formatCommentsOutput', () => {
+    const comment: Comment = {
+      id: '1',
+      file: 'src/parser.ts',
+      line: 42,
+      body: 'Rename this',
+      timestamp: '2024-01-01T00:00:00Z',
+    };
+
+    it('adds the diff header with the snapshot note when given a context', () => {
+      const result = formatCommentsOutput([comment], {
+        requestedBaseCommitish: '1a2b3c4',
+        requestedTargetCommitish: 'a1b2c3d',
+        note: 'difit snapshot #2 → #3; line numbers refer to snapshot #3, not the current files',
+      });
+      expect(result).toContain(
+        '='.repeat(50) +
+          '\ndiff 1a2b3c4..a1b2c3d (difit snapshot #2 → #3; line numbers refer to snapshot #3, not the current files)' +
+          '\n=====\nsrc/parser.ts:L42\nRename this\n',
+      );
+    });
+
+    it('keeps the output unchanged without a context', () => {
+      const result = formatCommentsOutput([comment]);
+      expect(result).toBe(
+        [
+          '\n📝 Comments from review session:',
+          '='.repeat(50),
+          'src/parser.ts:L42\nRename this',
+          '='.repeat(50),
+          'Total comments: 1\n',
+        ].join('\n'),
+      );
+      expect(formatCommentsOutput([comment], undefined)).toBe(result);
+    });
+
     it('should format empty comments with header and footer', () => {
       const result = formatCommentsOutput([]);
       const lines = result.split('\n');

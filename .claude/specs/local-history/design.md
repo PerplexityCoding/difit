@@ -167,6 +167,7 @@ export interface TimelineResponse {
   omittedCommits: number;   // older branch commits not returned
   operationInProgress: 'rebase' | 'merge' | 'cherry-pick' | 'revert' | null;
   staleGroups: TimelineStaleGroup[]; // newest first; shown collapsed below the history
+  fingerprint: string;      // same value as `timelineChanged.fingerprint`, so the client can skip refetches
 }
 
 export interface TimelineStaleGroup {
@@ -327,7 +328,7 @@ export function registerLocalHistory(deps: {
 | `POST /api/snapshots` | `{ label?: string }` | `SnapshotResult` (201 when created, 200 when skipped) |
 | `DELETE /api/snapshots/groups/:head` | `:head` = old HEAD sha or `unborn`; refuses the current group (409) | `{ deleted: number }` |
 
-`start()` resolves the repo context, runs one prune, starts `snapshot-watcher`, and installs `parser.setLiveTreeResolver(...)`. `server.ts` always calls `registerLocalHistory` and passes `enabled: !options.stdinDiff`. When disabled, both routes answer 400 (mirroring `/api/revisions`) and `start()` is a no-op.
+`registerLocalHistory()` installs `parser.setLiveTreeResolver(...)` right away (it resolves the repo context lazily). `server.ts` registers it before computing the initial diff, which runs before `listen()`; otherwise a `difit .` with only untracked changes would start as "No differences found". `start()` runs one prune and starts `snapshot-watcher`. `server.ts` always calls `registerLocalHistory` and passes `enabled: !options.stdinDiff`. When disabled, both routes answer 400 (mirroring `/api/revisions`) and `start()` is a no-op.
 
 ### 6. Snapshot Watcher (`snapshot-watcher.ts`)
 

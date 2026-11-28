@@ -121,16 +121,16 @@ Fork-only work (no upstream PRs), on branch `feat/local-history`. Each session: 
     - Tests: feature branch, HEAD on the default branch, no default branch, more than 50 commits, unborn, detached, root commit `parentSha: null`
     - _Requirements: 7.1, 7.2, 8.1, 8.2, 8.3, 8.4_
 
-- [ ] 9. Routes and wiring
-  - [ ] 9.1 Create `routes.ts`: `registerLocalHistory()` with `GET /api/timeline`, `POST /api/snapshots` (trigger `ui`), `DELETE /api/snapshots/groups/:head` (409 for the current group), and 400s when disabled
+- [x] 9. Routes and wiring
+  - [x] 9.1 Create `routes.ts`: `registerLocalHistory()` with `GET /api/timeline`, `POST /api/snapshots` (trigger `ui`), `DELETE /api/snapshots/groups/:head` (409 for the current group), and 400s when disabled
     - Tests on an ephemeral express app: response shape, created (201) vs skipped (200), stale-group delete, 409, 400 when disabled
     - _Requirements: 5.7, 8.1, 8.5, 8.6_
 
-  - [ ] 9.2 Wire it into `server.ts` (about 5 lines): register, `start()` after listen (prune at startup + live tree resolver), `enabled: !options.stdinDiff`
+  - [x] 9.2 Wire it into `server.ts` (about 5 lines): register, `start()` after listen (prune at startup + live tree resolver), `enabled: !options.stdinDiff`
     - Smoke test: start the server on a temp repo and fetch `/api/timeline`; in stdin mode it returns 400
     - _Requirements: 5.6, 8.6, 14.2, 14.4, 15.2_
 
-  - [ ] 9.3 Snapshot note in server-side prompts
+  - [x] 9.3 Snapshot note in server-side prompts
     - Add an optional `note` to `CommentPromptDiffContext` and an optional `context` parameter to `formatCommentsOutput` (`commentFormatting.ts`); add `promptContext(selection)` to `registerLocalHistory`; pass it in `/api/comments-output` and `outputFinalComments` (`server.ts`)
     - Tests: header with the note for a snapshot target; unchanged output otherwise
     - _Requirements: 10.5_

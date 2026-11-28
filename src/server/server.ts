@@ -27,6 +27,7 @@ import { getFileExtension } from '../utils/fileUtils.js';
 
 import { FileWatcherService } from './file-watcher.js';
 import { GitDiffParser } from './git-diff.js';
+import { registerLocalHistory } from './local-history/routes.js';
 import { parseUserSettingsPatch, readUserConfig, updateUserClientSettings } from './user-config.js';
 
 import {
@@ -159,6 +160,14 @@ export async function startServer(
     next();
   });
 
+  // difit fork: snapshot timeline routes + live tree for `.` (before the initial diff below).
+  const localHistory = registerLocalHistory({
+    app,
+    parser,
+    repositoryPath,
+    enabled: !options.stdinDiff,
+  });
+
   // Skip validation if using stdin diff
   if (!options.stdinDiff) {
     const isValidCommit = await parser.validateCommit(initialSelection.targetCommitish);
@@ -190,6 +199,7 @@ export async function startServer(
     diffDataCache.clear();
     generatedStatusCache.clear();
     parser.clearResolvedCommitCache();
+    localHistory.invalidateLiveTree();
   };
 
   // Track current revisions for cache invalidation
@@ -820,7 +830,10 @@ export async function startServer(
     res.type('text/plain');
 
     if (session.threads.length > 0) {
-      const output = formatCommentsOutput(session.threads.map(toCommentThread));
+      const output = formatCommentsOutput(
+        session.threads.map(toCommentThread),
+        localHistory.promptContext(selection),
+      );
       res.send(output);
     } else {
       res.send('');
@@ -961,7 +974,12 @@ export async function startServer(
   function outputFinalComments() {
     const session = getOrCreateCommentSession(currentCommentSelection);
     if (session.threads.length > 0) {
-      console.log(formatCommentsOutput(session.threads.map(toCommentThread)));
+      console.log(
+        formatCommentsOutput(
+          session.threads.map(toCommentThread),
+          localHistory.promptContext(currentCommentSelection),
+        ),
+      );
     }
   }
 
@@ -1059,6 +1077,8 @@ export async function startServer(
     console.warn(`   Binding to: ${options.host}:${port}`);
     console.warn('   Make sure this is intended and your network is secure.\n');
   }
+
+  await localHistory.start();
 
   // Start file watcher
   if (options.diffMode) {
