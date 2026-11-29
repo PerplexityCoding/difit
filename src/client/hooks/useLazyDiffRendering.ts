@@ -206,7 +206,10 @@ export function useLazyDiffRendering({
       const areRequiredSectionsReady = () => {
         for (const sectionId of requiredSectionIds) {
           const sectionNode = document.getElementById(sectionId);
-          if (!sectionNode || sectionNode.dataset.rendered !== 'true') {
+          // Every file has a container (rendered or a lazy placeholder) unless it is hidden
+          // as viewed; a hidden file takes no space, so it cannot shift the target.
+          if (!sectionNode) continue;
+          if (sectionNode.dataset.rendered !== 'true') {
             return false;
           }
         }

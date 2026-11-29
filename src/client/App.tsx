@@ -42,6 +42,7 @@ import { TimelineRail } from './components/timeline/TimelineRail';
 import { WordHighlightProvider } from './contexts/WordHighlightContext';
 import { useAppearanceSettings } from './hooks/useAppearanceSettings';
 import { useDiffComments } from './hooks/useDiffComments';
+import { useHideReviewedFiles } from './hooks/useHideReviewedFiles';
 import { useExpandedLines, type MergedChunk } from './hooks/useExpandedLines';
 import { useFileWatch } from './hooks/useFileWatch';
 import { useKeyboardNavigation } from './hooks/useKeyboardNavigation';
@@ -152,6 +153,7 @@ function App() {
   const [isCommentsListOpen, setIsCommentsListOpen] = useState(false);
   const [isRevisionModalOpen, setIsRevisionModalOpen] = useState(false);
   const [collapsedFiles, setCollapsedFiles] = useState<Set<string>>(new Set());
+  const { hideReviewed, setHideReviewed, toggleHideReviewed } = useHideReviewedFiles();
   const collapsedInitializedRef = useRef(false);
   const diffScrollContainerRef = useRef<HTMLElement | null>(null);
 
@@ -1132,6 +1134,10 @@ function App() {
 
     const position = findCommentPosition(thread, diffData.files);
     if (position) {
+      // The comment's file may be hidden as viewed: show viewed files again to reach it.
+      if (hideReviewed && viewedFiles.has(thread.file)) {
+        setHideReviewed(false);
+      }
       setCursorPosition(position);
     }
   };
@@ -1442,6 +1448,8 @@ function App() {
                   reviewedFiles={viewedFiles}
                   onToggleReviewed={toggleFileReviewed}
                   onToggleFolderReviewed={toggleFolderReviewed}
+                  hideReviewed={hideReviewed}
+                  onToggleHideReviewed={toggleHideReviewed}
                   selectedFileIndex={cursor?.fileIndex ?? null}
                   onOpenStats={openStats}
                 />
@@ -1487,6 +1495,8 @@ function App() {
             className={`flex-1 overflow-y-auto ${showMobileCommentsBar ? 'pb-16' : ''}`}
           >
             {diffData.files.map((file, fileIndex) => {
+              // Indices stay aligned with diffData.files (cursor, keyboard navigation).
+              if (hideReviewed && viewedFiles.has(file.path)) return null;
               const fileThreads = threadsByFile.get(file.path) ?? EMPTY_COMMENT_THREADS;
               const mergedChunks =
                 getMergedChunksForVersion(mergedChunksState, diffDataVersion, file.path) ??
@@ -1570,6 +1580,20 @@ function App() {
                 </div>
               );
             })}
+            {hideReviewed &&
+              diffData.files.length > 0 &&
+              diffData.files.every((file) => viewedFiles.has(file.path)) && (
+                <div className="flex flex-col items-center gap-3 py-16 text-sm text-github-text-secondary">
+                  <span>All {diffData.files.length} viewed files are hidden.</span>
+                  <button
+                    type="button"
+                    onClick={toggleHideReviewed}
+                    className="px-3 py-1.5 text-xs rounded border border-github-border hover:bg-github-bg-tertiary text-github-text-primary cursor-pointer"
+                  >
+                    Show viewed files
+                  </button>
+                </div>
+              )}
           </main>
 
           {!isMobile && (

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom';
 
@@ -40,6 +41,8 @@ describe('FileList', () => {
         reviewedFiles={new Set()}
         onToggleReviewed={vi.fn()}
         onToggleFolderReviewed={vi.fn()}
+        hideReviewed={false}
+        onToggleHideReviewed={vi.fn()}
         selectedFileIndex={null}
       />,
     );
@@ -64,6 +67,8 @@ describe('FileList', () => {
       comments: [],
       onToggleReviewed: vi.fn(),
       onToggleFolderReviewed: vi.fn(),
+      hideReviewed: false,
+      onToggleHideReviewed: vi.fn(),
       selectedFileIndex: null,
     };
     const { rerender } = render(
@@ -106,6 +111,8 @@ describe('FileList', () => {
         reviewedFiles={new Set()}
         onToggleReviewed={vi.fn()}
         onToggleFolderReviewed={onToggleFolderReviewed}
+        hideReviewed={false}
+        onToggleHideReviewed={vi.fn()}
         selectedFileIndex={null}
       />,
     );
@@ -131,6 +138,8 @@ describe('FileList', () => {
         reviewedFiles={new Set()}
         onToggleReviewed={vi.fn()}
         onToggleFolderReviewed={vi.fn()}
+        hideReviewed={false}
+        onToggleHideReviewed={vi.fn()}
         selectedFileIndex={null}
       />,
     );
@@ -157,6 +166,8 @@ describe('FileList', () => {
         reviewedFiles={new Set(['src/cli/index.ts', 'src/client/App.tsx'])}
         onToggleReviewed={vi.fn()}
         onToggleFolderReviewed={onToggleFolderReviewed}
+        hideReviewed={false}
+        onToggleHideReviewed={vi.fn()}
         selectedFileIndex={null}
       />,
     );
@@ -166,5 +177,43 @@ describe('FileList', () => {
 
     fireEvent.click(checkbox);
     expect(onToggleFolderReviewed).toHaveBeenCalledWith('src', false);
+  });
+
+  it('hides viewed files and folders with only viewed files, then shows them again', () => {
+    function Harness() {
+      const [hideReviewed, setHideReviewed] = useState(false);
+      return (
+        <FileList
+          files={[
+            createFile('src/cli/index.ts'),
+            createFile('src/client/App.tsx'),
+            createFile('README.md'),
+          ]}
+          onScrollToFile={vi.fn()}
+          comments={[]}
+          reviewedFiles={new Set(['README.md', 'src/cli/index.ts'])}
+          onToggleReviewed={vi.fn()}
+          onToggleFolderReviewed={vi.fn()}
+          hideReviewed={hideReviewed}
+          onToggleHideReviewed={() => setHideReviewed((prev) => !prev)}
+          selectedFileIndex={null}
+        />
+      );
+    }
+    render(<Harness />);
+    expect(screen.getByTitle('README.md')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle('Hide viewed files'));
+
+    expect(screen.queryByTitle('README.md')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('cli')).not.toBeInTheDocument();
+    expect(screen.getByTitle('src/client/App.tsx')).toBeInTheDocument();
+    const toggle = screen.getByTitle('Show viewed files (2 hidden)');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(toggle);
+
+    expect(screen.getByTitle('README.md')).toBeInTheDocument();
+    expect(screen.getByTitle('cli')).toBeInTheDocument();
   });
 });

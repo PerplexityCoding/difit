@@ -11,6 +11,8 @@ import {
   MessageSquare,
   ChevronsDownUp,
   ChevronsUpDown,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { memo, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 
@@ -28,6 +30,8 @@ interface FileListProps {
   reviewedFiles: Set<string>;
   onToggleReviewed: (path: string) => void;
   onToggleFolderReviewed: (path: string, reviewed: boolean) => void;
+  hideReviewed: boolean;
+  onToggleHideReviewed: () => void;
   selectedFileIndex: number | null;
   /** difit fork (diff stats): opens the stats modal from the totals. */
   onOpenStats?: () => void;
@@ -164,6 +168,8 @@ export const FileList = memo(function FileList({
   reviewedFiles,
   onToggleReviewed,
   onToggleFolderReviewed,
+  hideReviewed,
+  onToggleHideReviewed,
   selectedFileIndex,
   onOpenStats,
 }: FileListProps) {
@@ -215,12 +221,12 @@ export const FileList = memo(function FileList({
     [fileTree, reviewedFiles],
   );
 
-  // Filter the file tree based on search text
+  // Filter the file tree based on search text and, optionally, hide reviewed files
   const filteredFileTree = useMemo(() => {
     const normalizedFilter = filterText.trim().toLowerCase();
 
     const filterTreeNode = (node: TreeNode): TreeNode | null => {
-      if (!normalizedFilter) return node;
+      if (!normalizedFilter && !hideReviewed) return node;
 
       if (node.isDirectory && node.children) {
         const filteredChildren = node.children
@@ -232,6 +238,9 @@ export const FileList = memo(function FileList({
         }
         return null;
       } else if (node.file) {
+        if (hideReviewed && reviewedFiles.has(node.file.path)) {
+          return null;
+        }
         // Check if file name matches filter
         if (node.file.path.toLowerCase().includes(normalizedFilter)) {
           return node;
@@ -248,7 +257,10 @@ export const FileList = memo(function FileList({
         children: [],
       }
     );
-  }, [fileTree, filterText]);
+  }, [fileTree, filterText, hideReviewed, reviewedFiles]);
+  const hiddenReviewedCount = hideReviewed
+    ? files.filter((file) => reviewedFiles.has(file.path)).length
+    : 0;
 
   const getFileIcon = (status: DiffFile['status']) => {
     switch (status) {
@@ -479,6 +491,25 @@ export const FileList = memo(function FileList({
               </span>
             )}
             <button
+              type="button"
+              onClick={onToggleHideReviewed}
+              className={`p-1 hover:bg-github-bg-primary rounded transition-colors ${
+                hideReviewed ? 'bg-github-bg-primary' : ''
+              }`}
+              title={
+                hideReviewed
+                  ? `Show viewed files (${hiddenReviewedCount} hidden)`
+                  : 'Hide viewed files'
+              }
+              aria-pressed={hideReviewed}
+            >
+              {hideReviewed ? (
+                <EyeOff size={16} className="text-github-text-secondary" />
+              ) : (
+                <Eye size={16} className="text-github-text-secondary" />
+              )}
+            </button>
+            <button
               onClick={toggleAllDirectories}
               className="p-1 hover:bg-github-bg-primary rounded transition-colors"
               title={isAllExpanded ? 'Collapse all' : 'Expand all'}
@@ -512,6 +543,14 @@ export const FileList = memo(function FileList({
         ref={scrollContainerRef}
       >
         {filteredFileTree.children?.map((child) => renderTreeNode(child))}
+        {hideReviewed &&
+          hiddenReviewedCount > 0 &&
+          !filteredFileTree.children?.length &&
+          !filterText.trim() && (
+            <p className="px-4 py-3 text-sm text-github-text-muted m-0">
+              All {hiddenReviewedCount} viewed files are hidden.
+            </p>
+          )}
       </div>
     </div>
   );

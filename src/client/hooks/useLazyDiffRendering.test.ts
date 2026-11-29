@@ -1,5 +1,7 @@
-import { renderHook } from '@testing-library/react';
-import { describe, it, expect, afterEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+
+import type { DiffFile, DiffResponse } from '../../types/diff';
 
 import { getFileElementId } from '../utils/domUtils';
 
@@ -77,6 +79,46 @@ describe('useLazyDiffRendering', () => {
 
       const { result } = renderLazyDiffRendering(container);
       expect(result.current.isFileScrolledPastContainerTop('missing/file.ts')).toBe(false);
+    });
+  });
+
+  describe('scrollFileIntoDiffContainer', () => {
+    const makeFile = (path: string): DiffFile => ({
+      path,
+      status: 'modified',
+      additions: 1,
+      deletions: 1,
+      chunks: [],
+    });
+
+    it('scrolls to the file when earlier files are hidden from the diff view', async () => {
+      const diffData: DiffResponse = {
+        commit: 'abc',
+        targetCommitish: 'stdin',
+        files: [makeFile('hidden.ts'), makeFile('target.ts')],
+      };
+      const container = document.createElement('div');
+      stubRect(container, 0);
+      const scrollTo = vi.fn();
+      container.scrollTo = scrollTo;
+      // 'hidden.ts' is viewed and hidden: it has no container in the DOM at all.
+      const target = document.createElement('div');
+      target.id = getFileElementId('target.ts');
+      target.dataset.rendered = 'true';
+      stubRect(target, 300);
+      container.appendChild(target);
+      document.body.appendChild(container);
+
+      const { result } = renderHook(() =>
+        useLazyDiffRendering({
+          diffData,
+          diffScrollContainerRef: { current: container },
+          setDiffData: () => {},
+        }),
+      );
+      result.current.scrollFileIntoDiffContainer('target.ts');
+
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ top: 300 }));
     });
   });
 });
