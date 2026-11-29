@@ -36,7 +36,7 @@ import { ReloadButton } from './components/ReloadButton';
 import { RevisionDetailModal } from './components/RevisionDetailModal';
 import { DiffStatsModal } from './components/DiffStatsModal';
 import { SettingsModal, type SettingsSection } from './components/SettingsModal';
-import { SparkleAnimation } from './components/SparkleAnimation';
+import { ReviewProgress } from './components/ReviewProgress';
 import { getSnapshotPromptNote } from './components/timeline/snapshotPromptNote';
 import { TimelineRail } from './components/timeline/TimelineRail';
 import { WordHighlightProvider } from './contexts/WordHighlightContext';
@@ -1350,36 +1350,11 @@ function App() {
                   onViewAll={() => setIsCommentsListOpen(true)}
                 />
               )}
-              <div className="flex flex-col gap-1 items-center">
-                <div className="text-xs relative">
-                  {viewedFiles.size === diffData.files.length
-                    ? 'All diffs difit-ed!'
-                    : `${viewedFiles.size} / ${diffData.files.length} files viewed`}
-                  <SparkleAnimation isActive={showSparkles} />
-                </div>
-                <div
-                  className="relative h-2 bg-github-bg-tertiary rounded-full overflow-hidden"
-                  style={{
-                    width: '90px',
-                    border: '1px solid var(--color-github-border)',
-                  }}
-                >
-                  <div
-                    className="absolute top-0 right-0 h-full transition-all duration-300 ease-out"
-                    style={{
-                      width: `${((diffData.files.length - viewedFiles.size) / diffData.files.length) * 100}%`,
-                      backgroundColor: (() => {
-                        const remainingPercent =
-                          ((diffData.files.length - viewedFiles.size) / diffData.files.length) *
-                          100;
-                        if (remainingPercent > 50) return 'var(--color-github-accent)'; // green
-                        if (remainingPercent > 20) return 'var(--color-github-warning)'; // yellow
-                        return 'var(--color-github-danger)'; // red
-                      })(),
-                    }}
-                  />
-                </div>
-              </div>
+              <ReviewProgress
+                files={diffData.files}
+                viewedFiles={viewedFiles}
+                showSparkles={showSparkles}
+              />
               {revisionOptions ? (
                 <DiffQuickMenu
                   options={revisionOptions}
