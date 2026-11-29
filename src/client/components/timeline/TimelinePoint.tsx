@@ -143,7 +143,7 @@ export function TimelinePoint({
           onClick={handleClick}
           onKeyDown={(event) => onKeyDown?.(event, point.id)}
           onFocus={() => onFocus?.(point.id)}
-          className={`relative flex h-7 w-full items-center gap-2 rounded text-left text-xs focus:outline-none focus-visible:ring-1 focus-visible:ring-github-accent ${
+          className={`relative flex h-8 w-full items-center gap-2 rounded text-left text-[13px] focus:outline-none focus-visible:ring-1 focus-visible:ring-github-accent ${
             collapsed ? 'justify-center px-0' : 'pl-2.5 pr-2'
           } ${background} ${fromOutline} ${dimmed ? 'opacity-50' : ''}`}
         >

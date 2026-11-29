@@ -150,7 +150,7 @@ export function TimelineTrack({
         ))}
       </ul>
       {omittedCommits > 0 && !collapsed && (
-        <div className="flex h-7 items-center gap-2 pl-2.5 text-xs text-github-text-muted">
+        <div className="flex h-8 items-center gap-2 pl-2.5 text-[13px] text-github-text-muted">
           <span aria-hidden="true" className="w-3 text-center">
             ┄
           </span>

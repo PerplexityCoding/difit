@@ -59,7 +59,7 @@ export function StaleGroupSection({
           aria-expanded={expanded}
           aria-controls={bodyId}
           onClick={onToggle}
-          className="flex min-w-0 flex-1 items-center gap-1 rounded py-1 text-left text-xs text-github-text-secondary hover:bg-github-bg-tertiary hover:text-github-text-primary"
+          className="flex min-w-0 flex-1 items-center gap-1 rounded py-1 text-left text-[13px] text-github-text-secondary hover:bg-github-bg-tertiary hover:text-github-text-primary"
         >
           {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           <span className="truncate">
@@ -77,12 +77,12 @@ export function StaleGroupSection({
           <Trash2 size={13} />
         </button>
       </div>
-      <div className="truncate pl-6 pr-2 text-xs text-github-text-muted">
+      <div className="truncate pl-6 pr-2 text-[13px] text-github-text-muted">
         {group.headSubject ? `“${group.headSubject}” · ` : ''}expires in{' '}
         {formatTimeLeft(group.expiresAt, now)}
       </div>
       {failed && (
-        <div role="alert" className="pl-6 pr-2 text-xs text-github-danger">
+        <div role="alert" className="pl-6 pr-2 text-[13px] text-github-danger">
           Could not delete these snapshots.
         </div>
       )}

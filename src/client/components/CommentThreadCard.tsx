@@ -5,6 +5,8 @@ import { type CommentThread, type DiffCommentMessage } from '../../types/diff';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { copyTextToClipboard } from '../utils/clipboard';
 
+import { ClaudeThreadBadge } from './claude/ClaudeThreadBadge';
+import { SnapshotRefLink, splitClaudeFooter } from './claude/SnapshotRefLink';
 import { CommentBodyRenderer } from './CommentBodyRenderer';
 import { CommentForm } from './CommentForm';
 import type { AppearanceSettings } from './SettingsModal';
@@ -42,6 +44,7 @@ function ThreadMessageItem({
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
   const showAuthorHeader = showAuthorBadge && Boolean(message.author);
   const isUserAuthoredMessage = message.author?.trim() === 'User';
+  const claudeParts = splitClaudeFooter(message); // difit fork (claude replies)
 
   useClickOutside(confirmContainerRef, () => setIsConfirming(false), isConfirming);
 
@@ -95,11 +98,12 @@ function ThreadMessageItem({
             )}
 
             <CommentBodyRenderer
-              body={message.body}
+              body={claudeParts.body}
               originalCode={originalCode}
               filename={filename}
               syntaxTheme={syntaxTheme}
             />
+            {claudeParts.footer && <SnapshotRefLink footer={claudeParts.footer} />}
           </div>
           {(isRootMessage || isUserAuthoredMessage) &&
             (isConfirming ? (
@@ -277,6 +281,7 @@ export function CommentThreadCard({
               Outdated
             </span>
           )}
+          <ClaudeThreadBadge threadId={thread.id} />
           {isCollapsed && (
             <button
               type="button"

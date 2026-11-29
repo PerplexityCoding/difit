@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { CommentThread } from '../../types/diff';
 
+import { ClaudeRepliesProvider } from './claude/ClaudeRepliesContext';
+import { makeConnection } from './claude/claudeTestFixtures';
+import type { ClaudeRepliesValue } from './claude/useClaudeReplies';
 import { CommentThreadCard } from './CommentThreadCard';
 
 const mockThread: CommentThread = {
@@ -416,5 +419,62 @@ describe('CommentThreadCard', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
     expect(onRemoveMessage).toHaveBeenCalledWith('thread-1', 'message-2');
+  });
+});
+
+// difit fork (claude replies)
+describe('CommentThreadCard with Claude replies', () => {
+  const footer = 'difit snapshot #5 · a1b2c3d · from #4 · 9f8e7d6';
+  const claudeValue: ClaudeRepliesValue = {
+    available: true,
+    connection: makeConnection(true),
+    unsentCount: 0,
+    viewFor: () => ({ kind: 'working' }),
+    sendAll: vi.fn(),
+    queueFollowup: vi.fn(),
+  };
+
+  function renderCard(onSelectDiff = vi.fn()) {
+    render(
+      <ClaudeRepliesProvider value={claudeValue} onSelectDiff={onSelectDiff}>
+        <CommentThreadCard
+          thread={{
+            ...mockThread,
+            messages: [
+              { ...mockThread.messages[0]!, body: `Root comment\n\n${footer}` },
+              { ...mockThread.messages[1]!, author: 'Claude', body: `Renamed it.\n\n${footer}` },
+            ],
+          }}
+          onGeneratePrompt={() => 'thread prompt'}
+          onRemoveThread={vi.fn()}
+          onReplyToThread={vi.fn().mockResolvedValue(undefined)}
+          onRemoveMessage={vi.fn()}
+          onUpdateMessage={vi.fn()}
+        />
+      </ClaudeRepliesProvider>,
+    );
+    return onSelectDiff;
+  }
+
+  it('renders the footer of Claude messages as a snapshot link, and only theirs', async () => {
+    const user = userEvent.setup();
+    const onSelectDiff = renderCard();
+
+    const links = screen.getAllByRole('button', { name: 'Show the diff of snapshot #5' });
+    expect(links).toHaveLength(1);
+    expect(screen.getByText('Renamed it.')).toBeInTheDocument();
+    // The User message keeps its text as written.
+    expect(screen.getByText(footer)).toBeInTheDocument();
+
+    await user.click(links[0]!);
+    expect(onSelectDiff).toHaveBeenCalledWith({
+      baseCommitish: '9f8e7d6',
+      targetCommitish: 'a1b2c3d',
+    });
+  });
+
+  it('shows the thread status badge in the header', () => {
+    renderCard();
+    expect(screen.getByText('✎ Claude is working…')).toBeInTheDocument();
   });
 });

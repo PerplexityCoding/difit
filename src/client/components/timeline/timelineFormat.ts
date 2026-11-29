@@ -52,6 +52,7 @@ const TRIGGER_NAMES: Record<SnapshotTrigger, string> = {
   prompt: 'your edits before a prompt',
   cli: 'difit snapshot',
   ui: 'snapshot button',
+  reply: "Claude's fix for a review comment",
 };
 
 export function triggerName(trigger: SnapshotTrigger): string {

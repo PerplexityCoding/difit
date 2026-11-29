@@ -15,6 +15,17 @@ import { useViewport } from './hooks/useViewport';
 
 // difit fork: the history rail fetches its own data (tested in components/timeline/).
 vi.mock('./components/timeline/TimelineRail', () => ({ TimelineRail: () => null }));
+// difit fork (claude replies): no Claude connection in these tests (its requests would skew fetch counts).
+vi.mock('./components/claude/useClaudeReplies', () => ({
+  useClaudeReplies: () => ({
+    available: false,
+    connection: null,
+    unsentCount: 0,
+    viewFor: () => ({ kind: 'unsent', note: null }),
+    sendAll: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+    queueFollowup: () => undefined,
+  }),
+}));
 
 // Mock the useViewport hook
 vi.mock('./hooks/useViewport', () => ({

@@ -3,7 +3,8 @@
 /** Git's empty tree: the base for the first point when there is no parent commit. */
 export const EMPTY_TREE_SHA = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
-export type SnapshotTrigger = 'stop' | 'prompt' | 'cli' | 'ui';
+// 'reply': difit fork (claude replies), taken when Claude replies with snapshot: true.
+export type SnapshotTrigger = 'stop' | 'prompt' | 'cli' | 'ui' | 'reply';
 
 export type OperationInProgress = 'rebase' | 'merge' | 'cherry-pick' | 'revert';
 

@@ -1,5 +1,6 @@
 import { Camera, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 
 import type { DiffSelection } from '../../../types/diff.js';
 import type {
@@ -21,7 +22,10 @@ import { useTimeline } from './useTimeline';
 import { useTimelineHotkeys } from './useTimelineHotkeys';
 
 const COLLAPSED_STORAGE_KEY = 'difit.timelineRailCollapsed';
-const EXPANDED_WIDTH = 280;
+const WIDTH_STORAGE_KEY = 'difit.timelineRailWidth';
+const DEFAULT_WIDTH = 300;
+const MIN_WIDTH = 220;
+const MAX_WIDTH = 640;
 const COLLAPSED_WIDTH = 32;
 const PULSE_MS = 2000;
 const TOAST_MS = 4000;
@@ -49,6 +53,25 @@ function readCollapsed(): boolean {
 function writeCollapsed(collapsed: boolean): void {
   try {
     window.localStorage.setItem(COLLAPSED_STORAGE_KEY, String(collapsed));
+  } catch {
+    // Per-browser convenience only.
+  }
+}
+
+const clampWidth = (width: number): number => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, width));
+
+function readWidth(): number {
+  try {
+    const parsed = Number.parseInt(window.localStorage.getItem(WIDTH_STORAGE_KEY) ?? '', 10);
+    return Number.isFinite(parsed) ? clampWidth(parsed) : DEFAULT_WIDTH;
+  } catch {
+    return DEFAULT_WIDTH;
+  }
+}
+
+function writeWidth(width: number): void {
+  try {
+    window.localStorage.setItem(WIDTH_STORAGE_KEY, String(width));
   } catch {
     // Per-browser convenience only.
   }
@@ -125,6 +148,7 @@ function useNewPointIds(points: TimelinePoint[] | undefined): ReadonlySet<string
 export function TimelineRail({ resolvedBase, resolvedTarget, onSelectDiff }: TimelineRailProps) {
   const { timeline, takeSnapshot, deleteStaleGroup } = useTimeline();
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [width, setWidth] = useState(readWidth);
   const [clickState, setClickState] = useState<TimelineSelectionState>(NO_SELECTION);
   const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(new Set());
   const [toast, setToast] = useState<string | null>(null);
@@ -199,6 +223,29 @@ export function TimelineRail({ resolvedBase, resolvedTarget, onSelectDiff }: Tim
     });
   };
 
+  // The rail sits on the right, so dragging its left edge leftwards widens it.
+  const handleResizeStart = (event: ReactMouseEvent) => {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = width;
+    let latest = startWidth;
+    const previousCursor = document.body.style.cursor;
+    document.body.style.cursor = 'col-resize';
+
+    const handleMove = (move: MouseEvent) => {
+      latest = clampWidth(startWidth + (startX - move.clientX));
+      setWidth(latest);
+    };
+    const handleUp = () => {
+      document.body.style.cursor = previousCursor;
+      document.removeEventListener('mousemove', handleMove);
+      document.removeEventListener('mouseup', handleUp);
+      writeWidth(latest);
+    };
+    document.addEventListener('mousemove', handleMove);
+    document.addEventListener('mouseup', handleUp);
+  };
+
   const handleSnapshot = async () => {
     if (!timeline || isSnapshotting) return;
     setIsSnapshotting(true);
@@ -223,9 +270,20 @@ export function TimelineRail({ resolvedBase, resolvedTarget, onSelectDiff }: Tim
       aria-label="History"
       data-testid="timeline-rail"
       data-collapsed={collapsed}
-      className="flex shrink-0 flex-col border-l border-github-border bg-github-bg-secondary"
-      style={{ width: `${collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH}px` }}
+      className="relative flex shrink-0 flex-col border-l border-github-border bg-github-bg-secondary"
+      style={{ width: `${collapsed ? COLLAPSED_WIDTH : width}px` }}
     >
+      {!collapsed && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize the history"
+          title="Drag to resize the history"
+          data-testid="timeline-rail-resize"
+          onMouseDown={handleResizeStart}
+          className="absolute inset-y-0 -left-0.5 z-10 w-1 cursor-col-resize hover:bg-github-text-muted"
+        />
+      )}
       <div
         className={`flex h-9 shrink-0 items-center border-b border-github-border ${
           collapsed ? 'justify-center' : 'gap-1 pl-3 pr-1'
@@ -233,8 +291,8 @@ export function TimelineRail({ resolvedBase, resolvedTarget, onSelectDiff }: Tim
       >
         {!collapsed && (
           <>
-            <span className="text-xs font-semibold text-github-text-primary">History</span>
-            <span className="min-w-0 flex-1 truncate text-xs text-github-text-muted">
+            <span className="text-[13px] font-semibold text-github-text-primary">History</span>
+            <span className="min-w-0 flex-1 truncate text-[13px] text-github-text-muted">
               {headDescription(timeline)}
             </span>
             <button
@@ -264,7 +322,7 @@ export function TimelineRail({ resolvedBase, resolvedTarget, onSelectDiff }: Tim
       {!collapsed && toast && (
         <div
           role="status"
-          className="shrink-0 border-b border-github-border px-3 py-1.5 text-xs text-github-text-secondary"
+          className="shrink-0 border-b border-github-border px-3 py-1.5 text-[13px] text-github-text-secondary"
         >
           {toast}
         </div>
@@ -272,7 +330,7 @@ export function TimelineRail({ resolvedBase, resolvedTarget, onSelectDiff }: Tim
       {!collapsed && timeline.operationInProgress && (
         <div
           role="note"
-          className="shrink-0 border-b border-github-border px-3 py-1.5 text-xs text-github-warning"
+          className="shrink-0 border-b border-github-border px-3 py-1.5 text-[13px] text-github-warning"
         >
           Snapshots paused ({timeline.operationInProgress} in progress)
         </div>

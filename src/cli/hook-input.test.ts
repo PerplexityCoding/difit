@@ -74,6 +74,26 @@ describe('labelFromPrompt', () => {
     expect(labelFromPrompt(null)).toBeNull();
     expect(labelFromPrompt(' \n\t')).toBeNull();
   });
+
+  // difit fork (claude replies): turns started by difit channel events (R10.4).
+  it('labels a difit channel prompt with its comment count', () => {
+    const event = (count: number) =>
+      `<channel source="difit" request_id="r1-1" thread_ids="t1" kind="batch" port="4966" base="HEAD" target="." count="${count}">\ndifit review: …\n</channel>`;
+    expect(labelFromPrompt(event(3))).toBe('💬 review: 3 comments');
+    expect(labelFromPrompt(`\n${event(1)}`)).toBe('💬 review: 1 comment');
+    // Several events delivered together on one turn.
+    expect(labelFromPrompt(`${event(2)}\n\n${event(5)}`)).toBe('💬 review: 7 comments');
+    expect(labelFromPrompt('<channel source="difit">x</channel>')).toBe('💬 review');
+  });
+
+  it('leaves other prompts that mention a channel tag alone', () => {
+    expect(labelFromPrompt('explain <channel source="difit" count="2">')).toBe(
+      'explain <channel source="difit" count="2">',
+    );
+    expect(labelFromPrompt('<channel source="slack" count="2">hi</channel>')).toBe(
+      '<channel source="slack" count="2">hi</channel>',
+    );
+  });
 });
 
 describe('getDifitStateDir', () => {

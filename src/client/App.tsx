@@ -22,6 +22,9 @@ import {
 
 import { Checkbox } from './components/Checkbox';
 import { CommentsDropdown } from './components/CommentsDropdown';
+import { ClaudeRepliesProvider } from './components/claude/ClaudeRepliesContext';
+import { SendToClaudeButton } from './components/claude/SendToClaudeButton';
+import { useClaudeReplies } from './components/claude/useClaudeReplies';
 import { CommentsListModal } from './components/CommentsListModal';
 import { DiffQuickMenu } from './components/DiffQuickMenu';
 import { DiffViewer } from './components/DiffViewer';
@@ -207,6 +210,8 @@ function App() {
   );
 
   const showMobileCommentsBar = isMobile && threads.length > 0;
+  const claude = useClaudeReplies({ selection: resolvedSelection, threads }); // difit fork (claude replies)
+  const queueClaudeFollowup = claude.queueFollowup;
   const commentsContextKey = useMemo(() => {
     if (!resolvedSelectionKey) {
       return null;
@@ -888,6 +893,10 @@ function App() {
     },
     [fetchDiffData, selectedRevision],
   );
+  const handleSelectDiff = useCallback(
+    (selection: DiffSelection) => void handleRevisionChange(selection),
+    [handleRevisionChange],
+  );
 
   // Clear comments and viewed files on initial load if requested via CLI flag
   const hasCleanedRef = useRef(false);
@@ -1094,9 +1103,10 @@ function App() {
   const handleReplyToThread = useCallback(
     (threadId: string, body: string): Promise<void> => {
       replyToThread({ threadId, body });
+      queueClaudeFollowup(threadId);
       return Promise.resolve();
     },
-    [replyToThread],
+    [replyToThread, queueClaudeFollowup],
   );
 
   const handleNavigateToComment = (thread: CommentThread) => {
@@ -1200,7 +1210,7 @@ function App() {
     settings.editor.command.trim() !== '' &&
     settings.editor.argsTemplate.trim() !== '';
 
-  return (
+  const page = (
     <WordHighlightProvider>
       <div className="h-screen flex flex-col" onClickCapture={handleGlobalClick}>
         <header
@@ -1309,6 +1319,7 @@ function App() {
                 isMobile ? 'gap-3' : 'gap-4'
               }`}
             >
+              {!isMobile && <SendToClaudeButton />}
               {!isMobile && threads.length > 0 && (
                 <CommentsDropdown
                   commentsCount={threads.length}
@@ -1613,6 +1624,11 @@ function App() {
         />
       </div>
     </WordHighlightProvider>
+  );
+  return (
+    <ClaudeRepliesProvider value={claude} onSelectDiff={handleSelectDiff}>
+      {page}
+    </ClaudeRepliesProvider>
   );
 }
 

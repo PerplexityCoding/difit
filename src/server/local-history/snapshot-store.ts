@@ -20,7 +20,7 @@ const MAX_LABEL_LENGTH = 80;
 const MAX_CREATE_ATTEMPTS = 5;
 const FORMAT_VERSION = '1';
 const SNAPSHOT_IDENTITY = { name: 'difit', email: 'difit@localhost' };
-const TRIGGERS: readonly SnapshotTrigger[] = ['stop', 'prompt', 'cli', 'ui'];
+const TRIGGERS: readonly SnapshotTrigger[] = ['stop', 'prompt', 'cli', 'ui', 'reply'];
 
 // ---------------------------------------------------------------------------
 // Ref layout: refs/difit/wip/<worktree-id>/<head-sha|unborn>/<seq>

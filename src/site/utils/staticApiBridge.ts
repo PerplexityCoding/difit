@@ -191,6 +191,11 @@ export const installStaticApiBridge = (dataset: StaticDiffDataset): StaticApiBri
       return jsonResponse({ error: 'Local history is disabled in static mode' }, 404);
     }
 
+    // difit fork: no Claude replies on the static site (the pill, button and badges hide on 404).
+    if (requestUrl.pathname.startsWith('/api/claude/')) {
+      return jsonResponse({ error: 'Claude replies are disabled in static mode' }, 404);
+    }
+
     if (requestUrl.pathname.startsWith('/api/line-count/')) {
       return jsonResponse({ oldLineCount: 0, newLineCount: 0 });
     }
