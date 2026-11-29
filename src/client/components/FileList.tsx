@@ -18,6 +18,7 @@ import { type DiffFile, type CommentThread } from '../../types/diff';
 import { isSafariBrowser } from '../utils/browser';
 
 import { Checkbox } from './Checkbox';
+import { NetChange } from './NetChange';
 
 interface FileListProps {
   files: DiffFile[];
@@ -28,6 +29,8 @@ interface FileListProps {
   onToggleReviewed: (path: string) => void;
   onToggleFolderReviewed: (path: string, reviewed: boolean) => void;
   selectedFileIndex: number | null;
+  /** difit fork (diff stats): opens the stats modal from the totals. */
+  onOpenStats?: () => void;
 }
 
 interface TreeNode {
@@ -162,6 +165,7 @@ export const FileList = memo(function FileList({
   onToggleReviewed,
   onToggleFolderReviewed,
   selectedFileIndex,
+  onOpenStats,
 }: FileListProps) {
   const fileTree = useMemo(() => buildFileTree(files), [files]);
   const shouldUseStickyDirectoryHeaders = useMemo(
@@ -455,14 +459,25 @@ export const FileList = memo(function FileList({
             Files changed ({files.length})
           </h3>
           <div className="ml-auto flex items-center gap-2">
-            <span
-              className="inline-flex gap-1 text-right text-xs font-medium whitespace-nowrap"
-              title="Total additions and deletions"
-              aria-label={`${diffTotals.additions} additions and ${diffTotals.deletions} deletions`}
-            >
-              <span className="text-github-accent">+{diffTotals.additions}</span>
-              <span className="text-github-danger">-{diffTotals.deletions}</span>
-            </span>
+            {onOpenStats ? (
+              <button
+                type="button"
+                onClick={onOpenStats}
+                className="inline-flex text-right text-xs whitespace-nowrap px-1.5 py-0.5 -mx-1.5 rounded hover:bg-github-bg-primary transition-colors cursor-pointer"
+                title="Show diff stats (sizes, characters, per type and folder)"
+                aria-label={`${diffTotals.additions} additions and ${diffTotals.deletions} deletions. Show diff stats`}
+              >
+                <NetChange added={diffTotals.additions} removed={diffTotals.deletions} />
+              </button>
+            ) : (
+              <span
+                className="inline-flex text-right text-xs whitespace-nowrap"
+                title="Total additions and deletions"
+                aria-label={`${diffTotals.additions} additions and ${diffTotals.deletions} deletions`}
+              >
+                <NetChange added={diffTotals.additions} removed={diffTotals.deletions} />
+              </span>
+            )}
             <button
               onClick={toggleAllDirectories}
               className="p-1 hover:bg-github-bg-primary rounded transition-colors"

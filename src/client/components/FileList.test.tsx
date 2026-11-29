@@ -46,8 +46,10 @@ describe('FileList', () => {
 
     expect(screen.getByText('Files changed (2)')).toBeInTheDocument();
     expect(screen.getByLabelText('5 additions and 5 deletions')).toBeInTheDocument();
+    // Net change first, then the breakdown: "±0 (+5 −5)".
+    expect(screen.getByText('±0')).toBeInTheDocument();
     expect(screen.getByText('+5')).toBeInTheDocument();
-    expect(screen.getByText('-5')).toBeInTheDocument();
+    expect(screen.getByText('−5')).toBeInTheDocument();
   });
 
   it('strikes through directories when all descendant files are reviewed', () => {

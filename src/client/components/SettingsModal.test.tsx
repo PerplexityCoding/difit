@@ -3,6 +3,8 @@ import React from 'react';
 import { HotkeysProvider } from 'react-hotkeys-hook';
 import { describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_STATS_SETTINGS } from '../utils/diffStats';
+
 import { SettingsModal } from './SettingsModal';
 
 vi.mock('react-hotkeys-hook', () => ({
@@ -30,6 +32,7 @@ const baseSettings = {
   },
   colorVision: 'normal' as const,
   autoViewedPatterns: [],
+  stats: DEFAULT_STATS_SETTINGS,
 };
 
 describe('SettingsModal', () => {
@@ -299,6 +302,51 @@ describe('SettingsModal', () => {
     expect(onSettingsChange).toHaveBeenLastCalledWith({
       ...baseSettings,
       autoViewedPatterns: ['*.test.ts', 'src/generated/**'],
+    });
+  });
+
+  it('edits stats file types and folders in the Stats tab', () => {
+    const onSettingsChange = vi.fn();
+
+    render(
+      <SettingsModal
+        isOpen={true}
+        onClose={vi.fn()}
+        settings={baseSettings}
+        onSettingsChange={onSettingsChange}
+        initialSection="stats"
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByRole('button', { name: 'Stats' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('File type 1 name')).toHaveValue('Spec');
+
+    fireEvent.change(screen.getByLabelText('Folders'), {
+      target: { value: 'packages/*\ntools\n' },
+    });
+    expect(onSettingsChange).toHaveBeenLastCalledWith({
+      ...baseSettings,
+      stats: { ...DEFAULT_STATS_SETTINGS, folders: ['packages/*', 'tools'] },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move Code up' }));
+    const reordered = onSettingsChange.mock.lastCall?.[0] as typeof baseSettings;
+    expect(reordered.stats.fileTypes.map((fileType) => fileType.id)).toEqual([
+      'code',
+      'spec',
+      'doc',
+    ]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add file type' }));
+    const added = onSettingsChange.mock.lastCall?.[0] as typeof baseSettings;
+    expect(added.stats.fileTypes).toHaveLength(4);
+    expect(added.stats.fileTypes[3]).toMatchObject({ label: 'New type', patterns: [] });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Stats Defaults' }));
+    expect(onSettingsChange).toHaveBeenLastCalledWith({
+      ...baseSettings,
+      stats: DEFAULT_STATS_SETTINGS,
     });
   });
 });

@@ -34,7 +34,8 @@ import { HelpModal } from './components/HelpModal';
 import { Logo } from './components/Logo';
 import { ReloadButton } from './components/ReloadButton';
 import { RevisionDetailModal } from './components/RevisionDetailModal';
-import { SettingsModal } from './components/SettingsModal';
+import { DiffStatsModal } from './components/DiffStatsModal';
+import { SettingsModal, type SettingsSection } from './components/SettingsModal';
 import { SparkleAnimation } from './components/SparkleAnimation';
 import { getSnapshotPromptNote } from './components/timeline/snapshotPromptNote';
 import { TimelineRail } from './components/timeline/TimelineRail';
@@ -141,6 +142,9 @@ function App() {
   const [isCopiedAll, setIsCopiedAll] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(getInitialSidebarWidth);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsInitialSection, setSettingsInitialSection] =
+    useState<SettingsSection>('appearance');
+  const [isStatsOpen, setIsStatsOpen] = useState(false); // difit fork (diff stats)
   const [isFileTreeOpen, setIsFileTreeOpen] = useState(getInitialFileTreeOpen);
   const [isDragging, setIsDragging] = useState(false);
   const [showSparkles, setShowSparkles] = useState(false);
@@ -348,6 +352,20 @@ function App() {
     diffScrollContainerRef,
     setDiffData,
   });
+
+  // difit fork (diff stats)
+  const openStats = useCallback(() => setIsStatsOpen(true), []);
+  const closeStats = useCallback(() => setIsStatsOpen(false), []);
+  const sizeStatsQuery = useMemo(() => {
+    if (!diffData || diffData.baseCommitish === 'stdin' || diffData.targetCommitish === 'stdin') {
+      return null;
+    }
+    const params = new URLSearchParams({ ignoreWhitespace: String(ignoreWhitespace) });
+    if (diffData.requestedBaseCommitish) params.set('base', diffData.requestedBaseCommitish);
+    if (diffData.requestedTargetCommitish) params.set('target', diffData.requestedTargetCommitish);
+    if (diffData.requestedBaseMode === 'merge-base') params.set('baseMode', 'merge-base');
+    return params.toString();
+  }, [diffData, ignoreWhitespace]);
 
   const toggleFileReviewed = useCallback(
     async (filePath: string) => {
@@ -1248,7 +1266,10 @@ function App() {
                 {isFileTreeOpen ? <PanelLeftClose size={18} /> : <PanelLeft size={18} />}
               </button>
               <button
-                onClick={() => setIsSettingsOpen(true)}
+                onClick={() => {
+                  setSettingsInitialSection('appearance');
+                  setIsSettingsOpen(true);
+                }}
                 className="p-2 text-github-text-secondary hover:text-github-text-primary hover:bg-github-bg-tertiary rounded transition-colors"
                 title="Settings"
               >
@@ -1447,6 +1468,7 @@ function App() {
                   onToggleReviewed={toggleFileReviewed}
                   onToggleFolderReviewed={toggleFolderReviewed}
                   selectedFileIndex={cursor?.fileIndex ?? null}
+                  onOpenStats={openStats}
                 />
               </div>
               {!isMobile && (
@@ -1604,6 +1626,24 @@ function App() {
             onClose={() => setIsSettingsOpen(false)}
             settings={settings}
             onSettingsChange={updateSettings}
+            initialSection={settingsInitialSection}
+          />
+        )}
+
+        {diffData && (
+          <DiffStatsModal
+            isOpen={isStatsOpen}
+            onClose={closeStats}
+            files={diffData.files}
+            settings={settings.stats}
+            sizeStatsQuery={sizeStatsQuery}
+            reloadKey={diffDataVersion}
+            onNavigateToFile={scrollFileIntoDiffContainer}
+            onConfigure={() => {
+              setIsStatsOpen(false);
+              setSettingsInitialSection('stats');
+              setIsSettingsOpen(true);
+            }}
           />
         )}
 

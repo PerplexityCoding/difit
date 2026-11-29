@@ -69,6 +69,7 @@
     "@parcel/watcher": "^2.5.1",
     "commander": "^15.0.0",
     "diff": "^9.0.0",
+    "esbuild": "^0.25.12",
     "express": "^5.1.0",
     "js-yaml": "^4.3.0",
     "lucide-react": "^1.0.0",

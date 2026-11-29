@@ -32,6 +32,7 @@ import { registerClaudeReplies } from './claude-replies/routes.js';
 import { rejectCrossOriginWrites } from './claude-replies/security.js';
 import { GitDiffParser } from './git-diff.js';
 import { registerLocalHistory } from './local-history/routes.js';
+import { computeDiffSizeStats, isMinifyAvailable } from './size-stats.js';
 import { parseUserSettingsPatch, readUserConfig, updateUserClientSettings } from './user-config.js';
 
 import {
@@ -45,6 +46,7 @@ import {
   type GeneratedStatusResponse,
   type RevisionsResponse,
 } from '@/types/diff.js';
+import { type SizeStatsResponse } from '@/types/diffStats.js';
 import {
   createDiffSelection,
   diffSelectionsEqual,
@@ -510,6 +512,49 @@ export async function startServer(
     } catch (error) {
       console.error('Error fetching line count:', error);
       res.status(500).json({ error: 'Failed to get line count' });
+    }
+  });
+
+  // difit fork (diff stats): byte / gzip / min+gzip sizes of every file of a diff.
+  app.get('/api/size-stats', async (req, res) => {
+    if (options.stdinDiff) {
+      res.status(400).json({ error: 'Size stats are not available for stdin diff' });
+      return;
+    }
+
+    try {
+      const ignoreWhitespace = req.query.ignoreWhitespace === 'true';
+      const hasBase = typeof req.query.base === 'string';
+      const hasTarget = typeof req.query.target === 'string';
+      const selection = createDiffSelection(
+        hasBase ? (req.query.base as string) : currentSelection.baseCommitish,
+        hasTarget ? (req.query.target as string) : currentSelection.targetCommitish,
+        typeof req.query.baseMode === 'string'
+          ? parseBaseMode(req.query.baseMode)
+          : hasBase || hasTarget
+            ? undefined
+            : currentSelection.baseMode,
+      );
+      const cacheKey = createDiffCacheKey(selection, ignoreWhitespace);
+      let diffData = getCachedDiffResponse(diffDataCache, cacheKey);
+      if (!diffData) {
+        diffData = await parser.parseDiff(selection, ignoreWhitespace, options.contextLines);
+        setCachedDiffResponse(diffDataCache, cacheKey, diffData);
+      }
+
+      const files = await computeDiffSizeStats(
+        diffData.files,
+        {
+          oldRef: diffData.baseCommitish ?? selection.baseCommitish,
+          newRef: diffData.targetCommitish ?? selection.targetCommitish,
+        },
+        parser,
+      );
+      const response: SizeStatsResponse = { files, minifyAvailable: await isMinifyAvailable() };
+      res.json(response);
+    } catch (error) {
+      console.error('Error computing size stats:', error);
+      res.status(500).json({ error: 'Failed to compute size stats' });
     }
   });
 

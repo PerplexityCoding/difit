@@ -12,6 +12,7 @@ import {
 import { getMergeBaseTargetRef, normalizeBaseMode } from '../utils/diffSelection.js';
 
 import { isGeneratedFile } from './generated-file-check.js';
+import { readBlobsWithCatFile } from './size-stats.js';
 
 export class GitDiffParser {
   private git: SimpleGit;
@@ -693,6 +694,42 @@ export class GitDiffParser {
         `Failed to get blob content for ${filepath} at ${ref}: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
+  }
+
+  // difit fork (diff stats): reads many files at once; unreadable paths are left out.
+  async readBlobs(paths: string[], ref: string): Promise<Map<string, Buffer>> {
+    const blobs = new Map<string, Buffer>();
+    const validPaths = paths.filter((path) => {
+      if (path.includes('\n')) return false;
+      try {
+        this.normalizeRepositoryRelativePath(path);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+
+    if (ref === 'working' || ref === '.') {
+      for (const path of validPaths) {
+        try {
+          blobs.set(path, await this.getBlobContent(path, ref));
+        } catch {
+          // Deleted from disk or unreadable: no size for this side.
+        }
+      }
+      return blobs;
+    }
+
+    const prefix = ref === 'staged' ? ':' : `${ref}:`;
+    const contents = await readBlobsWithCatFile(
+      resolve(this.repoPath),
+      validPaths.map((path) => `${prefix}${path}`),
+    );
+    validPaths.forEach((path, index) => {
+      const content = contents[index];
+      if (content) blobs.set(path, content);
+    });
+    return blobs;
   }
 
   async getLineCount(filepath: string, ref: string): Promise<number> {

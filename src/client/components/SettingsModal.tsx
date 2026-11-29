@@ -11,11 +11,13 @@ import {
 } from '../../utils/editorOptions';
 import type { ColorVisionMode } from '../utils/appearanceTheme';
 import { formatAutoViewedPatterns, parseAutoViewedPatterns } from '../utils/autoViewedPatterns';
+import { DEFAULT_STATS_SETTINGS, type StatsSettings } from '../utils/diffStats';
 import {
   getFallbackSyntaxTheme,
   getThemesForResolvedTheme,
   isSyntaxThemeForResolvedTheme,
 } from '../utils/themeLoader';
+import { StatsSettingsSection } from './StatsSettingsSection';
 import { Tooltip } from './Tooltip';
 
 interface EditorSettings {
@@ -32,6 +34,7 @@ interface AppearanceSettings {
   editor: EditorSettings;
   colorVision: ColorVisionMode;
   autoViewedPatterns: string[];
+  stats: StatsSettings;
 }
 
 interface SettingsModalProps {
@@ -39,9 +42,10 @@ interface SettingsModalProps {
   onClose: () => void;
   settings: AppearanceSettings;
   onSettingsChange: (settings: AppearanceSettings) => void;
+  initialSection?: SettingsSection;
 }
 
-type SettingsSection = 'appearance' | 'system';
+type SettingsSection = 'appearance' | 'system' | 'stats';
 
 const DEFAULT_SETTINGS: AppearanceSettings = {
   fontSize: 14,
@@ -56,6 +60,7 @@ const DEFAULT_SETTINGS: AppearanceSettings = {
   },
   colorVision: 'normal',
   autoViewedPatterns: [],
+  stats: DEFAULT_STATS_SETTINGS,
 };
 
 const FONT_FAMILIES = [
@@ -88,13 +93,29 @@ const SETTINGS_SECTIONS = [
     id: 'system',
     label: 'System',
   },
+  {
+    id: 'stats',
+    label: 'Stats',
+  },
 ] as const;
 
-export function SettingsModal({ isOpen, onClose, settings, onSettingsChange }: SettingsModalProps) {
+const RESET_LABELS: Record<SettingsSection, string> = {
+  appearance: 'Reset Appearance Defaults',
+  system: 'Reset System Defaults',
+  stats: 'Reset Stats Defaults',
+};
+
+export function SettingsModal({
+  isOpen,
+  onClose,
+  settings,
+  onSettingsChange,
+  initialSection = 'appearance',
+}: SettingsModalProps) {
   const [autoViewedPatternsInput, setAutoViewedPatternsInput] = useState(
     formatAutoViewedPatterns(settings.autoViewedPatterns),
   );
-  const [activeSection, setActiveSection] = useState<SettingsSection>('appearance');
+  const [activeSection, setActiveSection] = useState<SettingsSection>(initialSection);
   const { enableScope, disableScope } = useHotkeysContext();
 
   // Manage scopes when modal opens/closes
@@ -164,6 +185,11 @@ export function SettingsModal({ isOpen, onClose, settings, onSettingsChange }: S
       return;
     }
 
+    if (activeSection === 'stats') {
+      onSettingsChange({ ...settings, stats: DEFAULT_STATS_SETTINGS });
+      return;
+    }
+
     onSettingsChange({
       ...settings,
       editor: { ...DEFAULT_SETTINGS.editor },
@@ -176,7 +202,7 @@ export function SettingsModal({ isOpen, onClose, settings, onSettingsChange }: S
 
   return (
     <div className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none">
-      <div className="bg-github-bg-secondary border border-github-border rounded-lg w-full max-w-3xl mx-4 pointer-events-auto overflow-hidden">
+      <div className="bg-github-bg-secondary border border-github-border rounded-lg w-full max-w-3xl mx-4 pointer-events-auto overflow-hidden max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between p-4 border-b border-github-border">
           <h2 className="text-lg font-semibold text-github-text-primary flex items-center gap-2">
             <Settings size={20} />
@@ -190,7 +216,7 @@ export function SettingsModal({ isOpen, onClose, settings, onSettingsChange }: S
           </button>
         </div>
 
-        <div className="flex flex-col sm:flex-row min-h-[420px]">
+        <div className="flex flex-col sm:flex-row min-h-[420px] flex-1 overflow-hidden">
           <nav
             aria-label="Settings sections"
             className="sm:w-40 border-b sm:border-b-0 sm:border-r border-github-border px-3 py-2"
@@ -341,6 +367,13 @@ export function SettingsModal({ isOpen, onClose, settings, onSettingsChange }: S
                   </select>
                 </div>
               </div>
+            )}
+
+            {activeSection === 'stats' && (
+              <StatsSettingsSection
+                stats={settings.stats}
+                onChange={(stats) => onSettingsChange({ ...settings, stats })}
+              />
             )}
 
             {activeSection === 'system' && (
@@ -498,7 +531,7 @@ export function SettingsModal({ isOpen, onClose, settings, onSettingsChange }: S
             onClick={handleReset}
             className="px-3 py-2 text-sm text-github-text-secondary hover:text-github-text-primary"
           >
-            {activeSection === 'appearance' ? 'Reset Appearance Defaults' : 'Reset System Defaults'}
+            {RESET_LABELS[activeSection]}
           </button>
           <button
             onClick={onClose}
@@ -512,4 +545,4 @@ export function SettingsModal({ isOpen, onClose, settings, onSettingsChange }: S
   );
 }
 
-export type { AppearanceSettings };
+export type { AppearanceSettings, SettingsSection };

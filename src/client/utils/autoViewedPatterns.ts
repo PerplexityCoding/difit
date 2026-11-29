@@ -130,3 +130,12 @@ export function matchesAutoViewedPatterns(filePath: string, patterns: string[]):
     matchesAutoViewedPattern(filePath, pattern),
   );
 }
+
+/** Matches a glob against the whole path, anchored at the repository root. */
+export function matchesAnchoredPathPattern(filePath: string, pattern: string): boolean {
+  const patternSegments = splitPathSegments(pattern.trim());
+  if (patternSegments.length === 0) {
+    return false;
+  }
+  return matchesPathSegments(splitPathSegments(filePath), patternSegments);
+}

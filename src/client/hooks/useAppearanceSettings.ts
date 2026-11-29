@@ -8,6 +8,7 @@ import {
 import type { AppearanceSettings } from '../components/SettingsModal';
 import { fetchClientSettings, saveClientSettings } from '../services/userSettings';
 import { normalizeAutoViewedPatterns } from '../utils/autoViewedPatterns';
+import { DEFAULT_STATS_SETTINGS, normalizeStatsSettings } from '../utils/diffStats';
 import {
   APPEARANCE_STORAGE_KEY,
   applyResolvedTheme,
@@ -30,6 +31,7 @@ const DEFAULT_SETTINGS: AppearanceSettings = {
   },
   colorVision: 'normal',
   autoViewedPatterns: [],
+  stats: DEFAULT_STATS_SETTINGS,
 };
 
 /**
@@ -81,6 +83,7 @@ const normalizeStoredSettings = (raw: unknown): AppearanceSettings | null => {
   const parsed = raw as Partial<AppearanceSettings> & {
     autoViewedPatterns?: unknown;
     editor?: unknown;
+    stats?: unknown;
   };
 
   return {
@@ -88,6 +91,7 @@ const normalizeStoredSettings = (raw: unknown): AppearanceSettings | null => {
     ...parsed,
     editor: normalizeEditorSettings(parsed.editor),
     autoViewedPatterns: normalizeAutoViewedPatterns(parsed.autoViewedPatterns),
+    stats: normalizeStatsSettings(parsed.stats),
   };
 };
 
