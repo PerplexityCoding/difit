@@ -126,34 +126,38 @@ Work in a scratch repository **outside the fork** (e.g. `~/tmp/difit-channel-spi
 
 ## Phase 3 — Web UI
 
-- [ ] 7. Data hook and context
-  - [ ] 7.1 Create `useClaudeReplies.ts`
+- [x] 7. Data hook and context
+  - [x] 7.1 Create `useClaudeReplies.ts`
     - Session (404 or disabled → unavailable), browser token in a ref, state fetch, its own `EventSource` on `/api/watch` with refetch on `claudeChanged`, `unsentCount`, `viewFor`, `sendAll`, `queueFollowup` with the pending set and the 5 s drop
     - Tests with mocked `fetch` and `EventSource`, including "a thread update without a queued id never sends"
+    - Done: `sendAll` returns `{ ok, response } | { ok: false, error }` (so the button can say "Claude is not connected"); a 403 on `state` reloads the session once (server restarted on the same port); `queueFollowup` does nothing while disconnected (R2.4); the `send-failed` note is client-side and tied to the message it failed for
     - _Requirements: 1.1, 1.2, 1.5, 2.1, 2.3, 2.4, 2.5, 6.7, 8.4_
 
-  - [ ] 7.2 Create `ClaudeRepliesContext.tsx` (provider + `useClaudeRepliesContext`, carrying `onSelectDiff`)
+  - [x] 7.2 Create `ClaudeRepliesContext.tsx` (provider + `useClaudeRepliesContext`, carrying `onSelectDiff`)
     - _Requirements: 5.6, 14.1_
 
-- [ ] 8. Components and wiring
-  - [ ] 8.1 Create `SendToClaudeButton.tsx`: the pill (`●` / `○` / `◐ channels off`), the bridge list tooltip, the button with count, disabled state with the launch-command tooltip, inline send result
+- [x] 8. Components and wiring
+  - [x] 8.1 Create `SendToClaudeButton.tsx`: the pill (`●` / `○` / `◐ channels off`), the bridge list tooltip, the button with count, disabled state with the launch-command tooltip, inline send result
     - Component tests
     - _Requirements: 1.1, 1.6, 7.6_
 
-  - [ ] 8.2 Create `ClaudeThreadBadge.tsx` (every view kind, stalled hint) and mount it in `CommentThreadCard.tsx` (1 line)
+  - [x] 8.2 Create `ClaudeThreadBadge.tsx` (every view kind, stalled hint) and mount it in `CommentThreadCard.tsx` (1 line)
     - Component tests
     - _Requirements: 6.2, 6.3, 6.5, 6.6_
 
-  - [ ] 8.3 Wire `App.tsx` (about 6 lines): `useClaudeReplies`, `<ClaudeRepliesProvider>`, `<SendToClaudeButton />` in the header (hidden on mobile), `claude.queueFollowup(threadId)` in `handleReplyToThread`
+  - [x] 8.3 Wire `App.tsx` (about 6 lines): `useClaudeReplies`, `<ClaudeRepliesProvider>`, `<SendToClaudeButton />` in the header (hidden on mobile), `claude.queueFollowup(threadId)` in `handleReplyToThread`
     - Check by hand that commenting, replying, resolving and the history rail behave as before with no bridge connected
+    - Done: the provider wraps the existing tree through a `page` variable, so the JSX keeps its indentation (App.tsx +20 lines, no re-indent); `App.test.tsx` mocks the hook like it mocks `TimelineRail`. Checked in headless Chromium against `dist/` (see design.md, "Implementation Notes (Phase 3)")
     - _Requirements: 1.3, 2.1, 2.3, 13.5, 14.2_
 
-  - [ ] 8.4 Create `SnapshotRefLink.tsx` and split the footer off `Claude` messages in `ThreadMessageItem` (`CommentThreadCard.tsx`, about 2 lines)
+  - [x] 8.4 Create `SnapshotRefLink.tsx` and split the footer off `Claude` messages in `ThreadMessageItem` (`CommentThreadCard.tsx`, about 2 lines)
     - Tests: link only on `Claude` messages, click → `onSelectDiff(from, to)`, "no file changes" as muted text
+    - Done: `splitClaudeFooter(message)` lives in `SnapshotRefLink.tsx`; CommentThreadCard.tsx +7 lines (badge, split, link)
     - _Requirements: 5.4, 5.6_
 
-- [ ] 9. Static site
-  - [ ] 9.1 Make `/api/claude/*` return 404 in `staticApiBridge.ts`, with a test; run `pnpm build:site` and check that nothing Claude-related renders
+- [x] 9. Static site
+  - [x] 9.1 Make `/api/claude/*` return 404 in `staticApiBridge.ts`, with a test; run `pnpm build:site` and check that nothing Claude-related renders
+    - Done: 404 for every `/api/claude/*` path, tested; `pnpm build:site` passes, and the hook renders nothing on a 404
     - _Requirements: 13.1_
 
 ## Phase 4 — Setup and docs

@@ -30,4 +30,15 @@ describe('installStaticApiBridge', () => {
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: 'Local history is disabled in static mode' });
   });
+
+  it.each([
+    ['GET', '/api/claude/session'],
+    ['GET', '/api/claude/state'],
+    ['POST', '/api/claude/send'],
+  ])('answers %s %s with 404 (no Claude replies)', async (method, path) => {
+    bridge = installStaticApiBridge(dataset);
+    const response = await window.fetch(path, { method });
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: 'Claude replies are disabled in static mode' });
+  });
 });
