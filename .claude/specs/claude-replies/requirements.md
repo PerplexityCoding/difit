@@ -1,5 +1,7 @@
 # Requirements Document
 
+**Status: finished (2026-11-29)**, merged into `main` as `8805b60`. Requirement 12 (plan B) was not needed and is not implemented.
+
 ## Overview
 
 This feature (fork-only, feature 3 of the fork roadmap) connects the comments you write in the difit web UI to the Claude Code session running in your terminal. You comment freely on the diff, then click **Send to Claude (N)**. Every thread whose last message is yours goes to Claude as one event. Claude answers in the thread. When a comment asks for a change, Claude edits the code, takes a local-history snapshot (feature 1, merged in `2cbb8ca`) and links its reply to that snapshot, so you can click straight to the diff of that one fix. Your replies in a thread Claude has already answered go to Claude at once, without the button.

@@ -1,5 +1,7 @@
 # Implementation Plan
 
+**Status: finished (2026-11-29).** Phases 0–4 and 6 are done; merged into `main` as `8805b60`. Phase 5 (plan B) was not needed because channels work, and tasks 13 and 15 stay optional.
+
 Fork-only work (no upstream PRs), on branch `feat/claude-replies`. Each session: do the next 2–4 unchecked tasks, tick them, run `pnpm check && pnpm test` (plus `pnpm build` at the end of each phase), and commit using Conventional Commit prefixes, e.g. `feat(claude-replies): …`. Keep new logic in new files and keep edits to existing files to wiring only (Requirement 14).
 
 ## Phase 0 — Channels spike (throwaway)
@@ -178,6 +180,8 @@ Work in a scratch repository **outside the fork** (e.g. `~/tmp/difit-channel-spi
 
 ## Phase 5 — Plan B (only if the spike is a no-go, or later as an optional extra)
 
+Not needed: the spike was a GO and channels work in real use. Left unchecked as an optional extra.
+
 - [ ] 11. `difit comment wait`
   - [ ] 11.1 Create `src/cli/comment-wait.ts` with `wait [--port] [--repo] [--timeout 600] [--json]` (bridge client of kind `wait`, prints the first event, acks it, exit 0 / 3 on timeout / 1 on error), plus `claim <threadId…>` and `reply <threadId> [--snapshot] [--body]`; add them to `comment.ts` (1 line)
     - Tests against an ephemeral server: event printed and acked, timeout exit code, grace period keeps `connected` true for 10 s, `claim` and `reply` hit the same routes as the tools; `difit comment add|get|resolve` output unchanged
@@ -188,11 +192,13 @@ Work in a scratch repository **outside the fork** (e.g. `~/tmp/difit-channel-spi
 
 ## Phase 6 — Final verification
 
-- [ ] 12. Quality gates and end to end
-  - [ ] 12.1 Run `pnpm check`, `pnpm format`, `pnpm test`, `pnpm build`, `pnpm build:site` and `pnpm knip`; fix any unused exports
+- [x] 12. Quality gates and end to end
+  - [x] 12.1 Run `pnpm check`, `pnpm format`, `pnpm test`, `pnpm build`, `pnpm build:site` and `pnpm knip`; fix any unused exports
+    - Done 2026-11-29 on `main` (`8805b60`): `pnpm check`, `oxfmt --check src`, `pnpm test` (109 files, 1524 passed, 2 skipped), `pnpm build`, `pnpm build:site` and `pnpm knip` all clean
     - _Requirements: 14.3, 14.4_
 
-  - [ ] 12.2 Run the manual end-to-end checklist from the "Manual Verification" section of `design.md` (5 comments → send → 2 answers + 3 fixes with snapshots #5–#7; a follow-up; Claude closed → button disabled; difit restart → bridge reconnects; no flag → not picked up) and record the results there
+  - [x] 12.2 Run the manual end-to-end checklist from the "Manual Verification" section of `design.md` (5 comments → send → 2 answers + 3 fixes with snapshots #5–#7; a follow-up; Claude closed → button disabled; difit restart → bridge reconnects; no flag → not picked up) and record the results there
+    - Done 2026-11-29: confirmed by the user in real use with Claude Code; see design.md "Manual Verification"
     - _Requirements: all_
 
 ## Optional / Later

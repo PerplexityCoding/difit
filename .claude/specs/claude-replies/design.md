@@ -1,5 +1,7 @@
 # Design Document
 
+**Status: finished (2026-11-29)**, merged into `main` as `8805b60`. Plan B (section 11) was not built.
+
 ## Overview
 
 This document covers feature 3 of the difit fork: **Claude replies to web-UI comments**.
@@ -720,6 +722,8 @@ In a scratch repository with `difit snapshot enable` and the hooks from feature 
 - quit Claude: the pill shows `○ not connected` and the button is disabled with the launch tooltip;
 - restart difit (it may take another port): the bridge reconnects within a few seconds and the pill shows connected;
 - start Claude without the flag and send: the threads show `⚠ not picked up` after 90 s.
+
+**Result (2026-11-29):** the user ran the feature end to end in a real Claude Code session with the development-channels flag and confirmed it works. The quality gates (task 12.1) pass on `main` at `8805b60`.
 
 ## Spike Results (Phase 0)
 
