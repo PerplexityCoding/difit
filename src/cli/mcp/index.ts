@@ -11,6 +11,8 @@ import { Command, InvalidArgumentError } from 'commander';
 
 import { createBridgeLogger, startBridge, type Bridge, type BridgeLog } from './bridge.js';
 import { resolveBridgeRepo } from './discovery.js';
+import { runMcpInstall } from './install.js';
+import { runMcpStatus } from './status.js';
 
 function parsePort(value: string): number {
   const port = Number(value);
@@ -79,11 +81,23 @@ export async function runMcpBridge(opts: RunMcpOptions = {}): Promise<Bridge> {
   return bridge;
 }
 
+function exitWith(code: number): void {
+  if (code !== 0) process.exitCode = code;
+}
+
+function fail(command: string, error: unknown): never {
+  process.stderr.write(
+    `difit mcp ${command}: ${error instanceof Error ? error.message : String(error)}\n`,
+  );
+  process.exit(1);
+}
+
 export function createMcpCommand(): Command {
-  return new Command('mcp')
+  const mcp = new Command('mcp')
     .description(
       'Run the stdio MCP server that lets Claude Code answer difit review comments (started by Claude Code from .mcp.json)',
     )
+    .enablePositionalOptions()
     .option(
       '--repo <path>',
       'repository whose difit servers to attach to (default: the project dir)',
@@ -99,4 +113,34 @@ export function createMcpCommand(): Command {
         process.exit(1);
       }
     });
+
+  mcp
+    .command('install')
+    .description(
+      "Add this fork's `difit mcp` to the project's .mcp.json and print how to start Claude Code",
+    )
+    .option('--print', 'show the resulting .mcp.json without writing it')
+    .option('--force', 'replace a difit entry that differs')
+    .option('--repo <path>', 'repository whose .mcp.json to update (default: the current one)')
+    .action(async (options: { print?: boolean; force?: boolean; repo?: string }) => {
+      try {
+        exitWith(await runMcpInstall(options));
+      } catch (error) {
+        fail('install', error);
+      }
+    });
+
+  mcp
+    .command('status')
+    .description('List the running difit servers and the Claude Code sessions connected to them')
+    .option('--json', 'print JSON')
+    .action(async (options: { json?: boolean }) => {
+      try {
+        exitWith(await runMcpStatus(options));
+      } catch (error) {
+        fail('status', error);
+      }
+    });
+
+  return mcp;
 }

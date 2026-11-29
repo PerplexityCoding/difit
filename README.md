@@ -196,6 +196,75 @@ Installed skills include:
 
 After code edits or automated review, the agent can start the difit server with the appropriate skill.
 
+## 🧵 Claude replies (fork)
+
+> This section covers a feature of this fork only. The npm release of difit doesn't have it.
+
+You comment in the difit web UI, click **Send to Claude**, and a running Claude Code session gets your comments. Claude answers your questions in the threads, edits the code for your requests, and links each fix to a local-history snapshot, so you can view the diff of that fix alone. It works through Claude Code channels (see `claude --help` and the Claude Code docs): `difit mcp` is a stdio MCP server that Claude Code starts from the project's `.mcp.json`, and it connects to the difit servers running in the same repository.
+
+### Setup
+
+Build the fork, then run its CLI from the repository you want to review (not the `difit` on your `PATH`, which may be the npm release):
+
+```sh
+pnpm build                                          # in the fork
+cd ~/my-project
+node ~/tools/difit/dist/cli/index.js mcp install    # adds "difit" to ./.mcp.json
+```
+
+`difit mcp install` writes absolute paths (the current `node` and the fork's `dist/cli/index.js`), keeps the other entries of `.mcp.json`, and prints the launch command and the output of `claude --version`. Options: `--print` shows the result without writing it, `--force` replaces a `difit` entry that differs, and `--repo <path>` targets another repository. Since the entry holds paths of your machine, don't commit it if `.mcp.json` is tracked; the command warns you when it is.
+
+Then start Claude Code in that repository with the channels flag, and difit in another terminal:
+
+```sh
+claude --dangerously-load-development-channels server:difit
+# suggested alias:
+alias claude-difit='claude --dangerously-load-development-channels server:difit'
+
+difit .    # or any other target
+```
+
+The first launch asks you to approve the project MCP server, as for any `.mcp.json` entry.
+
+- **Login:** channels need a claude.ai login or a Console API key.
+- **Research preview:** channels are a research preview, and only the `--dangerously-load-development-channels` flag loads a server that isn't on the approved allowlist (`--channels server:difit` is refused). The flag, the protocol or the behaviour may change with any Claude Code release.
+- **Without the flag,** Claude Code still starts `difit mcp` and lists its tools, but drops the events without telling anyone. difit then shows `⚠ not picked up` after 90 s.
+- The feature is off when difit listens on a non-loopback `--host`, and on the static site.
+
+### Using it
+
+- The header shows `● Claude (~/my-project · 1a2b3c4d)` when a session is connected, or `○ not connected`. With two sessions in the same repository, the newer one gets the comments and the other takes over when it closes.
+- **Send to Claude (N)** sends every thread whose last message is yours and hasn't been sent, as one batch. It's disabled while no session is connected; its tooltip gives the launch command.
+- Once Claude has answered in a thread, your replies in that thread are sent at once.
+- Claude never resolves threads: only you do.
+
+Badges on the thread cards:
+
+| Badge                              | Meaning                                                                         |
+| ---------------------------------- | ------------------------------------------------------------------------------- |
+| `⏳ sent`                          | Sent; waiting for Claude to pick it up                                          |
+| `✎ Claude is working…`             | Claude claimed the thread                                                       |
+| `⚠ not picked up`                  | Nothing happened for 90 s: was Claude started with the flag? Is it busy?        |
+| `↺ not sent (Claude disconnected)` | The session went away before it picked the thread up; it counts as unsent again |
+| `↺ edited after sending`           | You edited the message after sending it; the next click sends the new text      |
+| `↺ not sent`                       | Sending failed; it counts as unsent again                                       |
+| _(none)_                           | Not sent yet, or answered                                                       |
+
+Claude's fixes end with a footer such as `difit snapshot #5 · a1b2c3d · from #4 · 9f8e7d6`, shown as a `↳ #4 → #5` link that opens the diff of that fix. Snapshots are taken even when automatic snapshots are off for the repository.
+
+### Checking the connection
+
+```sh
+node ~/tools/difit/dist/cli/index.js mcp status
+# 4966  live  ~/my-project  pid 41233  bridges: mcp ~/my-project · 1a2b3c4d (active)
+```
+
+`difit mcp status` lists the running difit servers (`live`, or `stale` with the reason) and the Claude Code sessions connected to each one; `--json` prints the same as JSON. The bridge logs to stderr and `~/.difit/state/mcp.log`.
+
+### If channels stop working
+
+A fallback without channels is planned (`difit comment wait` plus a skill that loops on it, see `.claude/specs/claude-replies/`), and uses the same server side. It isn't built yet.
+
 ## 🎨 Syntax Highlighting Languages
 
 - **JavaScript/TypeScript**: `.js`, `.jsx`, `.ts`, `.tsx`, `.svelte`

@@ -188,15 +188,43 @@ export function entryBaseUrl(entry: Pick<RegistryEntry, 'address' | 'port'>): st
  * root (another pid or root means the port was reused: stale).
  */
 export async function checkHealth(entry: RegistryEntry, timeoutMs = 1000): Promise<boolean> {
+  return (await fetchHealth(entry, timeoutMs)).ok;
+}
+
+export type HealthResult =
+  | { ok: true; health: ClaudeHealthResponse }
+  | { ok: false; reason: string };
+
+/** `GET /api/claude/health` with the reason it failed, for `difit mcp status`. */
+export async function fetchHealth(entry: RegistryEntry, timeoutMs = 1000): Promise<HealthResult> {
+  let res: Response;
   try {
-    const res = await fetch(`${entryBaseUrl(entry)}/api/claude/health`, {
+    res = await fetch(`${entryBaseUrl(entry)}/api/claude/health`, {
       headers: { authorization: `Bearer ${entry.bridgeToken}` },
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!res.ok) return false;
-    const body = (await res.json()) as Partial<ClaudeHealthResponse>;
-    return body.ok === true && body.pid === entry.pid && body.repoRoot === entry.repoRoot;
   } catch {
-    return false;
+    return { ok: false, reason: 'no answer' };
   }
+  if (res.status === 401) return { ok: false, reason: 'token rejected (port reused?)' };
+  if (!res.ok) return { ok: false, reason: `health answered ${res.status}` };
+  let body: Partial<ClaudeHealthResponse>;
+  try {
+    body = (await res.json()) as Partial<ClaudeHealthResponse>;
+  } catch {
+    return { ok: false, reason: 'invalid health answer' };
+  }
+  if (body.ok !== true || body.pid !== entry.pid || body.repoRoot !== entry.repoRoot) {
+    return { ok: false, reason: 'port reused by another server' };
+  }
+  return {
+    ok: true,
+    health: {
+      ok: true,
+      pid: body.pid,
+      port: typeof body.port === 'number' ? body.port : entry.port,
+      repoRoot: body.repoRoot,
+      bridges: Array.isArray(body.bridges) ? body.bridges : [],
+    },
+  };
 }

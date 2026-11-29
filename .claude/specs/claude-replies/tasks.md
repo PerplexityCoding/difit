@@ -162,16 +162,18 @@ Work in a scratch repository **outside the fork** (e.g. `~/tmp/difit-channel-spi
 
 ## Phase 4 — Setup and docs
 
-- [ ] 10. Commands and README
-  - [ ] 10.1 Create `src/cli/mcp/install.ts`: `difit mcp install [--print] [--force] [--repo]`, which merges `.mcp.json` with `process.execPath` and the resolved CLI path, prints the launch command, the alias, `claude --version` and the login/preview note
+- [x] 10. Commands and README
+  - [x] 10.1 Create `src/cli/mcp/install.ts`: `difit mcp install [--print] [--force] [--repo]`, which merges `.mcp.json` with `process.execPath` and the resolved CLI path, prints the launch command, the alias, `claude --version` and the login/preview note
     - Tests: absent, empty and populated `.mcp.json`; other keys kept; `--print` writes nothing; a differing entry needs `--force`; `claude` missing → warning
+    - Done: an up-to-date entry isn't rewritten; invalid JSON or a wrong shape → exit 1, nothing written; a CLI path that isn't a `.js` build (`pnpm dev`) → exit 1; a warning when git tracks `.mcp.json`
     - _Requirements: 11.1, 11.2_
 
-  - [ ] 10.2 Add `difit mcp status [--json]`: registry entries (live/stale with the reason) and, per live server, its bridge clients (from `/api/claude/health`, which gains a `bridges` field)
+  - [x] 10.2 Add `difit mcp status [--json]`: registry entries (live/stale with the reason) and, per live server, its bridge clients (from `/api/claude/health`, which gains a `bridges` field)
     - Tests with a temp registry and an ephemeral server
+    - Done: `/api/claude/health` already had `bridges` (Phase 1); `fetchHealth` in `registry.ts` gives the stale reason (pid dead, no answer, token rejected, port reused); `src/cli/mcp/status.ts`; the bridge token is never printed, not even with `--json`
     - _Requirements: 11.3_
 
-  - [ ] 10.3 Add a "Claude replies (fork)" section to `README.md`: setup with `difit mcp install`, the launch flag and alias, the login requirement, the research-preview caveat, what the badges mean, and the plan B pointer
+  - [x] 10.3 Add a "Claude replies (fork)" section to `README.md`: setup with `difit mcp install`, the launch flag and alias, the login requirement, the research-preview caveat, what the badges mean, and the plan B pointer
     - _Requirements: 11.4_
 
 ## Phase 5 — Plan B (only if the spike is a no-go, or later as an optional extra)

@@ -19,6 +19,25 @@ describe('createMcpCommand', () => {
     expect(help).toContain('--port <port>');
   });
 
+  it('has install and status subcommands that parse their own options', () => {
+    const command = createMcpCommand();
+    expect(command.helpInformation()).toMatch(/install \[options\][\s\S]*status \[options\]/);
+    const install = command.commands.find((c) => c.name() === 'install');
+    const status = command.commands.find((c) => c.name() === 'status');
+    expect(install?.helpInformation()).toContain('--force');
+    expect(status?.helpInformation()).toContain('--json');
+
+    let seen: unknown;
+    install?.action((opts: unknown) => {
+      seen = opts;
+    });
+    command.action(() => {
+      seen = 'bridge';
+    });
+    command.parse(['install', '--repo', '/x', '--print'], { from: 'user' });
+    expect(seen).toEqual({ repo: '/x', print: true });
+  });
+
   it('rejects a bad port', () => {
     const command = createMcpCommand()
       .exitOverride()
